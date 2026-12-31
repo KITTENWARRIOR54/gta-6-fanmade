@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-label="Amnesia Haze strain">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="34%" r="78%">
+      <stop offset="0" stop-color="#e6d06d" stop-opacity=".55"/>
+      <stop offset=".52" stop-color="#1e3320"/>
+      <stop offset="1" stop-color="#070b10"/>
+    </radialGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".22"/>
+      <stop offset=".45" stop-color="#ffffff" stop-opacity=".04"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity=".14"/>
+    </linearGradient>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="8"/></filter>
+    <filter id="budShadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="3" stdDeviation="2.4" flood-color="#000" flood-opacity=".55"/>
+    </filter>
+  </defs>
+  <rect width="240" height="240" fill="url(#bg)"/>
+  <circle cx="120" cy="104" r="80" fill="#e6d06d" opacity=".22" filter="url(#soft)"/>
+  <g opacity=".55" stroke="#e6d06d" stroke-width=".7">
+    <path d="M18 210 H222" stroke-opacity=".25"/>
+    <path d="M28 34 h22 M190 34 h22 M32 46 h10 M198 46 h10" stroke-opacity=".35"/>
+  </g>
+  <ellipse cx="120" cy="214" rx="70" ry="9" fill="#000" opacity=".5"/>
+  <!-- jar body -->
+  <rect x="70" y="66" width="100" height="136" rx="28" fill="#0b131b" opacity=".55"/>
+  <rect x="70" y="66" width="100" height="136" rx="28" fill="url(#glass)" stroke="#ffffff" stroke-opacity=".32" stroke-width="1.4"/>
+  <path d="M82 84 q3 -10 14 -13" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"/>
+  <!-- lid -->
+  <rect x="80" y="48" width="80" height="24" rx="9" fill="#1e3320" stroke="#ffffff" stroke-opacity=".22"/>
+  <rect x="86" y="52" width="68" height="5" rx="2.5" fill="#fff" opacity=".22"/>
+  <rect x="96" y="70" width="48" height="8" rx="3" fill="#000" opacity=".35"/>
+  <g filter="url(#budShadow)">
+    <g opacity=".96"><path d="M0 16 C -9 6 -17 -6 -19 -20 L -10 -16 L -15 -30 L -6 -24 L -7 -40 L 0 -33 L 7 -40 L 6 -24 L 15 -30 L 10 -16 L 19 -20 C 17 -6 9 6 0 16 Z" fill="#3f7f30" stroke="#0c1a12" stroke-opacity=".35" stroke-width="1.2" transform="translate(120 146) rotate(-72) scale(1.128572015566897) translate(0 -8)"/><path d="M0 16 C -9 6 -17 -6 -19 -20 L -10 -16 L -15 -30 L -6 -24 L -7 -40 L 0 -33 L 7 -40 L 6 -24 L 15 -30 L 10 -16 L 19 -20 C 17 -6 9 6 0 16 Z" fill="#6fae3c" stroke="#0c1a12" stroke-opacity=".35" stroke-width="1.2" transform="translate(120 146) rotate(-48) scale(0.9330793556209392) translate(0 -8)"/><path d="M0 16 C -9 6 -17 -6 -19 -20 L -10 -16 L -15 -30 L -6 -24 L -7 -40 L 0 -33 L 7 -40 L 6 -24 L 15 -30 L 10 -16 L 19 -20 C 17 -6 9 6 0 16 Z" fill="#3f7f30" stroke="#0c1a12" stroke-opacity=".35" stroke-width="1.2" transform="translate(120 146) rotate(-24) scale(1.046416193253972) translate(0 -8)"/><path d="M0 16 C -9 6 -17 -6 -19 -20 L -10 -16 L -15 -30 L -6 -24 L -7 -40 L 0 -33 L 7 -40 L 6 -24 L 15 -30 L 10 -16 L 19 -20 C 17 -6 9 6 0 16 Z" fill="#6fae3c" stroke="#0c1a12" stroke-opacity=".35" stroke-width="1.2" transform="translate(120 146) rotate(0) scale(1.0900773762782046) translate(0 -8)"/><path d="M0 16 C -9 6 -17 -6 -19 -20 L -10 -16 L -15 -30 L -6 -24 L -7 -40 L 0 -33 L 7 -40 L 6 -24 L 15 -30 L 10 -16 L 19 -20 C 17 -6 9 6 0 16 Z" fill="#3f7f30" stroke="#0c1a12" stroke-opacity=".35" stroke-width="1.2" transform="translate(120 146) rotate(24) scale(1.0285308287796215) translate(0 -8)"/><path d="M0 16 C -9 6 -17 -6 -19 -20 L -10 -16 L -15 -30 L -6 -24 L -7 -40 L 0 -33 L 7 -40 L 6 -24 L 15 -30 L 10 -16 L 19 -20 C 17 -6 9 6 0 16 Z" fill="#6fae3c" stroke="#0c1a12" stroke-opacity=".35" stroke-width="1.2" transform="translate(120 146) rotate(48) scale(0.9053371808832162) translate(0 -8)"/><path d="M0 16 C -9 6 -17 -6 -19 -20 L -10 -16 L -15 -30 L -6 -24 L -7 -40 L 0 -33 L 7 -40 L 6 -24 L 15 -30 L 10 -16 L 19 -20 C 17 -6 9 6 0 16 Z" fill="#3f7f30" stroke="#0c1a12" stroke-opacity=".35" stroke-width="1.2" transform="translate(120 146) rotate(72) scale(1.0683577259338928) translate(0 -8)"/></g>
+    <circle cx="136.9" cy="101.8" r="13.1" fill="#b6d95c" opacity="0.92"/><circle cx="113.4" cy="127.9" r="11.9" fill="#6fae3c" opacity="0.92"/><circle cx="128.2" cy="117.4" r="11.7" fill="#e6d06d" opacity="0.92"/><circle cx="109.2" cy="134.0" r="8.5" fill="#b6d95c" opacity="0.92"/><circle cx="125.1" cy="108.1" r="9.7" fill="#6fae3c" opacity="0.92"/><circle cx="135.7" cy="115.4" r="9.3" fill="#e6d06d" opacity="0.92"/><circle cx="115.3" cy="127.2" r="8.4" fill="#b6d95c" opacity="0.55"/><circle cx="98.7" cy="127.0" r="12.1" fill="#6fae3c" opacity="0.55"/><circle cx="114.0" cy="108.5" r="13.1" fill="#e6d06d" opacity="0.55"/><path d="M94 136 q -7.8 -14 -7.6 -22" fill="none" stroke="#f39a3c" stroke-width="1.7" stroke-linecap="round"/><path d="M112 132 q -2.4 -14 4.2 -22" fill="none" stroke="#f39a3c" stroke-width="1.7" stroke-linecap="round"/><path d="M132 128 q 3.5999999999999996 -14 -3.8 -22" fill="none" stroke="#f39a3c" stroke-width="1.7" stroke-linecap="round"/><path d="M148 124 q 8.4 -14 7.800000000000001 -22" fill="none" stroke="#f39a3c" stroke-width="1.7" stroke-linecap="round"/><circle cx="129.1" cy="118.9" r="1.6" fill="#fff" opacity=".55"/><circle cx="123.0" cy="135.7" r="0.9" fill="#fff" opacity=".55"/><circle cx="117.3" cy="117.6" r="1.2" fill="#fff" opacity=".55"/><circle cx="127.6" cy="126.9" r="1.4" fill="#fff" opacity=".55"/><circle cx="107.6" cy="109.8" r="0.8" fill="#fff" opacity=".55"/><circle cx="115.9" cy="138.2" r="1.3" fill="#fff" opacity=".55"/><circle cx="118.0" cy="104.7" r="1.1" fill="#fff" opacity=".55"/><circle cx="110.2" cy="119.0" r="1.5" fill="#fff" opacity=".55"/><circle cx="105.8" cy="125.2" r="1.7" fill="#fff" opacity=".55"/><circle cx="131.0" cy="134.7" r="1.4" fill="#fff" opacity=".55"/><circle cx="135.1" cy="101.4" r="1.1" fill="#fff" opacity=".55"/><circle cx="114.6" cy="100.5" r="1.2" fill="#fff" opacity=".55"/><circle cx="123.0" cy="120.4" r="1.0" fill="#fff" opacity=".55"/><circle cx="113.3" cy="115.0" r="1.0" fill="#fff" opacity=".55"/><circle cx="131.8" cy="130.6" r="1.3" fill="#fff" opacity=".55"/><circle cx="120.1" cy="113.0" r="0.8" fill="#fff" opacity=".55"/>
+  </g>
+  <!-- shelf tag -->
+  <rect x="78" y="160" width="84" height="38" rx="8" fill="#070c12" opacity=".9" stroke="#e6d06d" stroke-opacity=".75" stroke-width="1.2"/>
+  <text x="120" y="175" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="10.6" fill="#f4f8fb">Amnesia Haze</text>
+  <text x="120" y="188" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="7.4" letter-spacing=".4" fill="#e6d06d">SATIVA · 19% THC</text>
+  <text x="120" y="198" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6.2" letter-spacing=".3" fill="#9fb4c0">Myrcene · 1% CBD</text>
+</svg>
