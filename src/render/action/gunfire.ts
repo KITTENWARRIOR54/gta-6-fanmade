@@ -94,6 +94,15 @@ export class GunfireView {
       const size=j%2===0?1:.63
       this.particle(spark,velocity,.025*f,.073*f*size,0xffac45)
     }
+    // Light show on the automatic weapons: a hot streak racing downrange
+    // (the Mauler gets the longest, fattest tracer and a wider star flash).
+    if(e.gun==='mg'||e.gun==='smg9'||e.gun==='vecktor'||e.gun==='autoShotgun'||e.gun==='drumShotgun'){
+      const big=e.gun==='mg'
+      spark.copy(at).addScaledVector(forward,big?1.15:.62)
+      this.particle(spark,forward,big?.019:.012,big?2.4:1.25,0xffd27a)
+      spark.copy(at).addScaledVector(forward,.12)
+      this.particle(spark,forward,big?.04:.024,big?.5:.32,0xfff4cb)
+    }
   }
   private impact(e:Pulse,age:number){
     const flesh=e.kind==='officer'||e.kind==='pedestrian'||e.kind==='player'

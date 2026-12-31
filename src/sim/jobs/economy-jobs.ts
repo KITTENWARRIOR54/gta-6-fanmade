@@ -3,6 +3,8 @@ import type {Game} from '../game'
 import type {Activity,Marker,Task,Action} from '../director'
 import {orlaPoint} from '../../world/orla'
 import {marlin} from '../../world/marlin'
+import {layouts} from '../../world/landmarks'
+import {DOMINOS,DEPOT,SECURITY_POSTS} from '../../world/pois'
 import type {Vehicle} from '../vehicle'
 
 /** The phone-economy jobs: warehouse loading, pizza runs, towing, security
@@ -19,13 +21,21 @@ const payday=(g:Game,amount:number,msg:string)=>{
 
 /** Amazon-style facility loading: box-by-box pay against a shared truck
  * that refreshes at 15 boxes, with a crew bonus for hauling most of a load. */
-export const amazonTruck={x:1000,z:44,h:Math.PI/2}
-export const amazonLoadPoint={x:1000,z:49}
+/** The depot truck parks in the middle aisle of the open parking parcel
+ * (world/landmarks.ts reserves it), cab east and the open bay facing west
+ * where the loaders work. */
+export function amazonSite(){
+  const lot=layouts.parkingLot
+  const x=lot?.x??256,z=lot?.z??204
+  return {truck:{x,z,h:0},load:{x:x-6.4,z}}
+}
+const amazonMarker=():Marker=>{const l=amazonSite().load
+  return {x:l.x,z:l.z,label:'Amazon facility',symbol:'▤',key:'amazon',color:'gold',radius:5}}
 export class AmazonLoader implements Activity {
   readonly id='amazon-loader'
   readonly title='Amazon Loader'
   readonly reward=0
-  readonly start:Marker={x:amazonLoadPoint.x,z:amazonLoadPoint.z,label:'Amazon facility',symbol:'▤',key:'amazon',color:'gold',radius:5}
+  readonly start:Marker=amazonMarker()
   active=false
   loaded=0
   mine=0
@@ -61,7 +71,7 @@ export class AmazonLoader implements Activity {
   }
   action(g:Game):Action|null{
     if(!this.active)return near(g,this.start)?{label:'Start loading shift',run:()=>g.jobs.start(this)}:null
-    if(g.ride||dist(g.hero,amazonLoadPoint)>4.5||this.cd>0)return null
+    if(g.ride||dist(g.hero,amazonSite().load)>4.5||this.cd>0)return null
     return {label:`Load a box (${this.loaded}/15)`,run:()=>{
       this.cd=1.1
       this.loadOne(g,true)
@@ -74,13 +84,14 @@ export class AmazonLoader implements Activity {
 }
 
 /** Domino's pizza runs out of the Canyon Avenue store in Porto Lume:
- * pick up branded boxes at the counter, run them out, earn by distance+tip. */
-export const dominos={x:664,z:368}
+ * pick up branded boxes at the counter, run them out, earn by distance+tip.
+ * `dominos` is the live storefront from world/pois.ts, updated at city build. */
+export const dominos=DOMINOS
 export class PizzaRun implements Activity {
   readonly id='pizza-run'
   readonly title="Domino's Pizza Run"
   readonly reward=0
-  readonly start:Marker={x:dominos.x,z:dominos.z,label:"Domino's Pizza",symbol:'▣',key:'dominos',color:'coral',radius:4}
+  get start():Marker{return {x:DOMINOS.x,z:DOMINOS.z,label:"Domino's Pizza",symbol:'▣',key:'dominos',color:'coral',radius:5}}
   active=false
   carrying=false
   rounds=0
@@ -122,7 +133,7 @@ export class PizzaRun implements Activity {
   }
   action(g:Game):Action|null{
     if(!this.active)return near(g,this.start)?{label:'Start pizza shift',run:()=>g.jobs.start(this)}:null
-    if(!this.carrying&&!g.ride&&dist(g.hero,this.start)<4)
+    if(!this.carrying&&!g.ride&&dist(g.hero,this.start)<4.8)
       return {label:'Pick up the pizzas',run:()=>{
         this.carrying=true
         this.newCustomer(g)
@@ -209,14 +220,10 @@ export class TowJob implements Activity {
   cancel(){this.active=false;if(this.towed)this.towed.role='parked';this.towed=null;this.stranded=null}
 }
 
-/** Security rounds: check in at five posts around the downtown blocks. */
-const POSTS:Marker[]=[
-  {x:188,z:37,label:'Post 1 · Palmera',symbol:'◎',key:'post-1',color:'mint',radius:6},
-  {x:296,z:161,label:'Post 2 · Bastion',symbol:'◎',key:'post-2',color:'mint',radius:6},
-  {x:393,z:270,label:'Post 3 · Vista',symbol:'◎',key:'post-3',color:'mint',radius:6},
-  {x:188,z:376,label:'Post 4 · Harbour',symbol:'◎',key:'post-4',color:'mint',radius:6},
-  {x:90,z:161,label:'Post 5 · Lungomare',symbol:'◎',key:'post-5',color:'mint',radius:6},
-]
+/** Security rounds: check in at five real storefronts/frontages. The posts
+ * are the live SECURITY_POSTS objects anchored by world/pois.ts at city build. */
+const POSTS:Marker[]=SECURITY_POSTS
+const depotMarker=():Marker=>({x:DEPOT.x,z:DEPOT.z,label:DEPOT.label,symbol:'♻',key:'cleaner-depot',color:'mint',radius:7})
 export class SecurityRounds implements Activity {
   readonly id='security-rounds'
   readonly title='Security Rounds'
@@ -255,7 +262,7 @@ export class StreetCleaner implements Activity {
   readonly id='street-cleaner'
   readonly title='Street Cleaner'
   readonly reward=200
-  readonly start:Marker={x:188,z:161,label:'Depot · Palmera',symbol:'♻',key:'cleaner-depot',color:'mint',radius:7}
+  get start():Marker{return depotMarker()}
   active=false
   points:Marker[]=[]
   cleaned=new Set<string>()
@@ -264,7 +271,7 @@ export class StreetCleaner implements Activity {
     this.active=true;this.cleaned=new Set();this.points=[]
     for(let i=0;i<8;i++){
       const a=Math.random()*Math.PI*2,d=90+Math.random()*280
-      const spot=g.city.roads.nearest({x:188+Math.sin(a)*d,z:161+Math.cos(a)*d})
+      const spot=g.city.roads.nearest({x:DEPOT.x+Math.sin(a)*d,z:DEPOT.z+Math.cos(a)*d})
       this.points.push({x:spot.x,z:spot.z,label:'Litter point',symbol:'♻',key:'litter-'+i,color:'mint',radius:4})
     }
     g.say(this.title,'Sweep the litter points · $60 each',3.5)

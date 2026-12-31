@@ -30,10 +30,20 @@ Follow the GPS to Lume Market, stop the car, press **F** to get out and talk to 
 | Select gear / aim / fire | 1–5 / right click / left click |
 | Rain / time of day / 1× or 10× speed | T / N / O |
 | Map and pause / recover | M or Esc / R |
+| Phone (apps, dealers, market, orders) / pockets | Z / X |
 
 Gamepads and touch controls are supported. Open the map for device-specific controls. Choose **Graphics → Economy** if performance is slow.
 
 Progress saves in your browser. Use **M → Progress → Export** before switching browsers or devices, then **Import** to continue.
+
+## Street economy
+
+- **Grow the jar shelf.** 24 weed strains ship with local product art, type, THC/CBD and terpene notes: 18 Leafly reference strains (Jack Herer, The Original Z, Durban Poison, Pineapple Express, Sherbert, Green Crack, Cherry Pie, Pink Runtz, GMO Cookies, Blue Lobster, RS11, White Runtz, Mac 1, Dosidos, Purple Punch, Gumbo, Glitter Bomb, Amnesia Haze) plus original Breakwater cuts. List any strain from **Pockets (X)** as an 8th, quarter, half, zip, quarter pound, half pound or 454 g pound at your own asking price; buyers circle every 20–45 seconds.
+- **60 shared dealers.** The phone's **Dealers** app lists all 60 corners nearest-first. Stock is finite and shared by everyone on the same server (or P2P room); buy any quantity up to what is left, or buy from other real players. The board rotates every 5 minutes, and $5,000 refreshes all 60 dealers at once.
+- **Cook bricks at home.** Every house has a stove and an ordering laptop on the kitchen counter. Buy black-market flour ($1,700 a bag, 1 brick per bag) from dealers and lighters ($3) at gas stations. A base stove cooks 1 brick at a time (2:00 cook → 0:45 pour into the mold → 0:10 wrap) and upgrades through 6 bricks per batch ($2,500 / $4,000 / $6,000 / $8,500 / $11,500). Bricks sell for $3,500 on the street.
+- **Gang orders.** Accept laptop leads from inside a home you own or are paying off: 3–15 bricks, typically $4,000 each and rarely up to $5,000. Cook the bricks, then meet the gang in person at the pin to hand them over.
+- **Heavy pounds.** Pounds (454 g) are physical: buy one on foot or pick one up from your jar and it rides in your hands, slowing you down. You cannot slide behind the wheel while holding one — open a car boot or step to a pickup bed and press **E** to load it into the trunk first. Trunk contents save with your progress, and you can shoulder a pound again from any open boot or pickup bed. Build bundles to fill car trunks for transport.
+- **Real-player trading.** In a shared room, walk up to another player on foot and press **E** to open the trade menu: send cash, request cash, hand over items (including weed by the gram) or send a sale offer. Incoming requests and offers appear in the trade inbox with accept/decline buttons; accepted sale payments are held until the goods are delivered, with automatic refunds on timeout or disconnect.
 
 ## Play online
 

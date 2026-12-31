@@ -117,6 +117,16 @@ export class Remotes {
 
   get count() { return this.peers.size }
 
+  /** Seat indices other networked peers currently hold in `driverId`'s car. */
+  seatsTaken(driverId: string): Set<number> {
+    const used = new Set<number>()
+    for (const p of this.peers.values()) {
+      const c = p.cur
+      if (c && c.mode === 'car' && c.rideBy === driverId && c.seat != null && c.seat >= 0) used.add(c.seat)
+    }
+    return used
+  }
+
   /** Re-pose every remote body from its buffer. Call once per rendered frame. */
   update(now = performance.now()) {
     this.walkers.length = 0
@@ -128,7 +138,11 @@ export class Remotes {
       const cur = sampleSnapshots(peer.buffer, now - delay)
       peer.cur = cur
       if (!cur) continue
-      if (cur.mode === 'car' && cur.kind) { peer.lastCarAt = now; this.applyCar(peer, cur) }
+      // A passenger streams the host car's pose plus seat + rideBy: that body
+      // lives in someone else's car, so never spawn a second car for them.
+      const passenger = cur.mode === 'car' && cur.seat != null && cur.seat >= 0 && !!cur.rideBy
+      if (cur.mode === 'car' && cur.kind && !passenger) { peer.lastCarAt = now; this.applyCar(peer, cur) }
+      else if (passenger) this.dropVehicle(peer)
       else if (peer.vehicle && now - peer.lastCarAt > CAR_GRACE_MS) this.dropVehicle(peer)
       // On-foot/surf rigs are real hero bodies in RemoteView now; the crowd
       // walker array stays empty (kept only for the seed/driver fields).

@@ -20,6 +20,9 @@
 
 import { createServer } from 'http'
 import { WebSocketServer } from 'ws'
+import {
+  createDealerMarket, deductDealerOffer, sanitizeTradeWire, MARKET_ROTATION_MS,
+} from './dealer-market.mjs'
 
 const PORT = Number(process.env.PORT || 8080)
 const HOST = process.env.HOST || '0.0.0.0'
@@ -70,6 +73,10 @@ function sanitizeSnapshot(raw) {
   if (typeof raw.top === 'string') snap.top = raw.top.slice(0, 16)
   if (typeof raw.shorts === 'string') snap.shorts = raw.shorts.slice(0, 16)
   if (typeof raw.pilotSide === 'number') snap.pilotSide = raw.pilotSide < 0 ? -1 : 1
+  // Passenger seats: which seat (0 front right, 1.. rear bench) and the id
+  // of the driver whose car this player is riding in.
+  if (typeof raw.seat === 'number' && Number.isFinite(raw.seat)) snap.seat = Math.floor(num(raw.seat, 0, 7))
+  if (typeof raw.rideBy === 'string' && raw.rideBy.length) snap.rideBy = raw.rideBy.slice(0, 80)
   if (typeof raw.fireSeq === 'number' && Number.isFinite(raw.fireSeq)) snap.fireSeq = Math.floor(num(raw.fireSeq, 0, 2147483647))
   for (const f of ['fx', 'ox']) if (typeof raw[f] === 'number') snap[f] = num(raw[f], -500, 2000)
   for (const f of ['fz', 'oz']) if (typeof raw[f] === 'number') snap[f] = num(raw[f], -1000, 1200)
@@ -182,6 +189,35 @@ function validateShot(member, snap, now) {
 const rooms = new Map()
 /** clientId -> member {id, name, ws, roomId, color, lastSnap, stateAt[], friends: Map<lower,display>} */
 const clients = new Map()
+
+// ---- shared 60-dealer market --------------------------------------------------
+// One rotation for everyone connected to this server. Clients receive the full
+// market, buy through `market:buy`, and the server deducts stock so no two
+// players can claim the same last brick. A paid client refresh rotates it for
+// all players at once.
+let marketState = null
+let marketLastRefreshAt = 0
+const MARKET_REFRESH_COOLDOWN_MS = 1500
+let marketRefreshTimer = null
+function rotateMarket(now = Date.now()) {
+  const rotation = marketState ? marketState.rotation + 1 : Math.floor(now / MARKET_ROTATION_MS)
+  marketState = createDealerMarket(rotation, now, now + MARKET_ROTATION_MS)
+  return marketState
+}
+function rotateAndBroadcast(now = Date.now()) {
+  marketLastRefreshAt = now
+  const market = rotateMarket(now)
+  broadcastAll({ type: 'market', market })
+  return market
+}
+function ensureMarket(now = Date.now()) {
+  if (!marketState) rotateMarket(now)
+  else if (now >= marketState.nextRefreshAt) rotateMarket(now)
+  return marketState
+}
+function broadcastAll(msg, exceptId = null) {
+  for (const c of clients.values()) if (c.id !== exceptId) send(c.ws, msg)
+}
 
 const roomList = () => [...rooms.values()]
   .filter(r => r.listed)
@@ -318,6 +354,76 @@ function handle(member, msg) {
       refreshPresenceFor(member.name.toLowerCase())
       send(member.ws, { type: 'hello-ok', id: member.id })
       send(member.ws, { type: 'rooms', rooms: roomList() })
+      send(member.ws, { type: 'market', market: ensureMarket() })
+      break
+    }
+    case 'market:get':
+      send(member.ws, { type: 'market', market: ensureMarket() })
+      break
+    case 'market:refresh': {
+      const now = Date.now()
+      // At most one paid refresh request per client per second; anything faster
+      // is just a double-click / spam and only gets the current stock back.
+      if (member.lastRefreshAt && now - member.lastRefreshAt < 1000) {
+        send(member.ws, { type: 'market', market: ensureMarket(now) })
+        break
+      }
+      member.lastRefreshAt = now
+      if (now - marketLastRefreshAt >= MARKET_REFRESH_COOLDOWN_MS) {
+        rotateAndBroadcast(now)
+      } else {
+        // Another player refreshed a moment ago. The payer still gets a fresh
+        // rotation as soon as the global cooldown allows (one queued rotation
+        // covers every request that lands inside this short window).
+        send(member.ws, { type: 'market', market: ensureMarket(now) })
+        if (!marketRefreshTimer) {
+          const wait = Math.max(10, marketLastRefreshAt + MARKET_REFRESH_COOLDOWN_MS - now)
+          marketRefreshTimer = setTimeout(() => {
+            marketRefreshTimer = null
+            rotateAndBroadcast()
+          }, wait)
+          if (marketRefreshTimer.unref) marketRefreshTimer.unref()
+        }
+      }
+      break
+    }
+    case 'market:buy': {
+      const reqId = String(msg.reqId ?? '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 48)
+      const dealerId = String(msg.dealerId ?? '').slice(0, 40)
+      const offerId = String(msg.offerId ?? '').slice(0, 40)
+      const qty = Number.isInteger(msg.qty) ? msg.qty : 0
+      const market = ensureMarket()
+      const dealer = market.dealers.find(d => d.id === dealerId)
+      const offer = dealer?.offers.find(o => o.id === offerId)
+      let result
+      if (!reqId) break
+      if (!dealer || !offer) result = { reqId, ok: false, message: 'Sold out — that line is gone.' }
+      else if (qty < 1 || qty > offer.qty) result = { reqId, ok: false, message: `Only ${offer.qty} left in stock.` }
+      else if (!deductDealerOffer(market, dealerId, offerId, qty)) result = { reqId, ok: false, message: 'Stock changed — try again.' }
+      else {
+        result = { reqId, ok: true, dealerId, offerId, qty, price: offer.price * qty }
+        // Everyone else sees the new stock; the buyer deducts locally when the
+        // result lands so the two messages can never apply the same sale twice.
+        broadcastAll({ type: 'market-update', dealerId, offers: dealer.offers }, member.id)
+      }
+      // A failed sale is usually stale stock: refresh the buyer's whole view
+      // before the refund lands so the next attempt uses real numbers.
+      if (!result.ok) send(member.ws, { type: 'market', market: ensureMarket() })
+      send(member.ws, { type: 'market-buy-result', result })
+      break
+    }
+    case 'trade': {
+      if (!member.roomId) break
+      const now = Date.now()
+      member.tradeAt = (member.tradeAt ?? []).filter(t => now - t < 1000)
+      if (member.tradeAt.length >= 20) break
+      member.tradeAt.push(now)
+      const wire = sanitizeTradeWire(msg.wire)
+      if (!wire) break
+      const room = rooms.get(member.roomId)
+      const target = room?.members.get(String(msg.to ?? ''))
+      if (!target || target === member) break
+      send(target.ws, { type: 'trade', from: member.id, name: member.name, wire })
       break
     }
     case 'rooms':
@@ -410,6 +516,9 @@ const http = createServer((req, res) => {
     res.end(JSON.stringify({
       ok: true, service: 'ember-shores-net-server',
       rooms: roomList(), players: clients.size,
+      marketRotation: marketState?.rotation ?? null,
+      marketDealers: marketState?.dealers.length ?? 0,
+      marketNextRefreshAt: marketState?.nextRefreshAt ?? null,
     }))
     return
   }
@@ -427,7 +536,7 @@ wss.on('connection', ws => {
     id: 'p' + uid(), name: 'Guest', ws, roomId: null,
     color: COLORS[0], lastSnap: null, stateAt: [], alive: true,
     friends: new Map(),
-    anchor: null, pending: null, lastSeq: -1, lastFireSeq: 0, lastShotAt: 0, lastCorrectAt: 0, chatAt: [],
+    anchor: null, pending: null, lastSeq: -1, lastFireSeq: 0, lastShotAt: 0, lastCorrectAt: 0, chatAt: [], tradeAt: [],
   }
   clients.set(member.id, member)
   ws.on('pong', () => { member.alive = true })
@@ -453,6 +562,15 @@ const heartbeat = setInterval(() => {
   }
 }, 30000)
 heartbeat.unref()
+
+// Rotate the shared dealer market every five minutes and push the new stock to
+// everyone connected, whether or not they are in a room.
+const marketTick = setInterval(() => {
+  const previous = marketState?.rotation
+  const market = ensureMarket()
+  if (previous !== undefined && market.rotation !== previous) broadcastAll({ type: 'market', market })
+}, 2000)
+marketTick.unref()
 
 http.listen(PORT, HOST, () => {
   console.log(`ember-shores net server listening on ws://${HOST}:${PORT} (rooms: ${rooms.size})`)

@@ -9,7 +9,7 @@ import { Pier } from './pier'
 import { Cast } from './cast'
 import { Marlin } from './marlin'
 import { Dealership } from './dealership'
-import { GasStations } from './gasstations'
+import { Pois } from './pois'
 import { EconomyNPCs } from './economy-npcs'
 import { JobsProps } from './jobs-props'
 import {CutCourse} from './cut-through'
@@ -110,7 +110,7 @@ export class WorldView {
   stores:ShopInteriors
   marlin:Marlin
   dealership:Dealership
-  gasStations:GasStations
+  pois:Pois
   econNpcs:EconomyNPCs
   jobsProps:JobsProps
   private shopping=false
@@ -147,10 +147,10 @@ export class WorldView {
     this.marlin=new Marlin(this.m)
     this.scene.add(this.marlin.root)
     this.dealership=new Dealership(game,this.m)
-    this.gasStations=new GasStations(game,this.m)
-    this.econNpcs=new EconomyNPCs(this.m)
+    this.pois=new Pois(game,this.m)
+    this.econNpcs=new EconomyNPCs(game,this.m)
     this.jobsProps=new JobsProps(game,this.m)
-    this.scene.add(this.dealership.root,this.gasStations.root,this.econNpcs.root,this.jobsProps.root)
+    this.scene.add(this.dealership.root,this.pois.root,this.econNpcs.root,this.jobsProps.root)
     this.pier=new Pier(this.m)
     this.beach=new PearlBeach(this.m)
     this.race=new RaceSigns(this.m)

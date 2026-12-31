@@ -1,6 +1,6 @@
 import * as T from 'three'
 import type {Game} from '../sim/game'
-import {amazonTruck} from '../sim/jobs/economy-jobs'
+import {amazonSite} from '../sim/jobs/economy-jobs'
 import {Batch,canvasTexture} from './mesh'
 import type {Materials} from './materials'
 
@@ -15,10 +15,11 @@ export class JobsProps {
   private pos=new T.Vector3()
   private scl=new T.Vector3()
   constructor(g:Game,m:Materials){
-    const gy=g.city.ground({x:amazonTruck.x,z:amazonTruck.z})
+    const truck=amazonSite().truck
+    const gy=g.city.ground({x:truck.x,z:truck.z})
     const b=new Batch(m.solid)
     // box truck at the facility: cab east, cargo box west of it, local +x east
-    const cx=amazonTruck.x,cz=amazonTruck.z
+    const cx=truck.x,cz=truck.z
     b.box(cx+2.6,gy+.75,cz,1.9,1.5,2.05,0xf2f2f0,0xd8d8d4)
     b.box(cx+3.3,gy+1.02,cz,0.12,0.62,1.8,0x2a3a48)
     b.box(cx+3.62,gy+.42,cz,.1,.3,1.9,0x2c3038)
@@ -28,7 +29,13 @@ export class JobsProps {
     b.box(cx-1.6,gy+.62,cz,6.2,.12,2.3,0x8a8478)
     b.box(cx-1.6,gy+2.62,cz,6.2,.12,2.3,0xf7f7f5)
     b.box(cx+1.45,gy+1.62,cz,.1,2.1,2.3,0xf7f7f5)
-    for(const s of [-1,1])b.box(cx-1.6,gy+1.1,cz+s*1.11,6.2,1.05,.08,0xf7f7f5)
+    for(const s of [-1,1]){
+      b.box(cx-1.6,gy+1.1,cz+s*1.11,6.2,1.05,.08,0xf7f7f5)
+      b.box(cx-1.6,gy+2.12,cz+s*1.11,6.2,1.0,.08,0xf7f7f5)
+    }
+    // rear header + corner posts frame the open loading bay
+    b.box(cx-4.7,gy+2.55,cz,.1,.24,2.3,0xe6e6e2)
+    for(const s of [-1,1])b.box(cx-4.7,gy+1.6,cz+s*1.1,.12,2.0,.12,0xd8d8d4)
     for(const [wx,wz] of [[3.1,-.95],[3.1,.95],[-3.4,-.95],[-3.4,.95]] as const)
       b.tube([cx+wx,gy+.38,cz+wz],[cx+wx,gy+.42,cz+wz],.38,0x17181c,14)
     b.finish(this.root,{name:'Amazon truck'})
@@ -44,8 +51,8 @@ export class JobsProps {
       c.moveTo(w/2+190,215);c.lineTo(w/2+245,185);c.lineTo(w/2+235,245);c.closePath();c.fill()
     })
     for(const s of [-1,1]){
-      const p=new T.Mesh(new T.PlaneGeometry(5.4,.95),new T.MeshBasicMaterial({map:logo,toneMapped:false}))
-      p.position.set(cx-1.6,gy+1.08,cz+s*1.16)
+      const p=new T.Mesh(new T.PlaneGeometry(5.4,1.5),new T.MeshBasicMaterial({map:logo,toneMapped:false}))
+      p.position.set(cx-1.6,gy+1.42,cz+s*1.16)
       p.rotation.y=s>0?0:Math.PI
       this.root.add(p)
     }
@@ -76,13 +83,14 @@ export class JobsProps {
   update(g:Game){
     const job=g.jobs.amazon
     this.boxes.count=job.loaded
+    const truck=amazonSite().truck
     for(let i=0;i<job.loaded;i++){
       const col=i%5,row=Math.floor(i/5)%3,layer=Math.floor(i/15)
-      this.quat.setFromAxisAngle(new T.Vector3(0,1,0),-amazonTruck.h)
+      this.quat.setFromAxisAngle(new T.Vector3(0,1,0),-truck.h)
       this.pos.set(
-        amazonTruck.x-4.1+col*1.05,
-        g.city.ground({x:amazonTruck.x,z:amazonTruck.z})+.92+layer*.46,
-        amazonTruck.z-0.75+row*.75)
+        truck.x-4.1+col*1.05,
+        g.city.ground({x:truck.x,z:truck.z})+.92+layer*.46,
+        truck.z-0.75+row*.75)
       this.scl.set(1,1,1)
       this.matrix.compose(this.pos,this.quat,this.scl)
       this.boxes.setMatrixAt(i,this.matrix)

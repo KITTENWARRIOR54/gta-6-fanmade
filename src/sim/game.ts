@@ -14,7 +14,7 @@ import {Fleet} from './fleet'
 import {Garage} from './garage'
 import {Impacts,repair} from './damage'
 import {TyreTrails} from './trails'
-import {VehicleAccess} from './access'
+import {VehicleAccess, passengerExit, passengerSeats} from './access'
 import { PanelWork } from './panel-work'
 import {Ferris} from './ferris'
 import {defaultOutfit} from './outfit'
@@ -26,7 +26,7 @@ import { footpath } from '../world/paths'
 import { storeZone } from '../world/sunstop'
 import { gateway } from '../world/pier'
 import { Pursuit } from './pursuit'
-import { abs, approach, clamp, damp, dist, distSq, hypot, max, Random } from '../core/math'
+import { abs, approach, clamp, damp, dist, distSq, hypot, max, min, mix, Random, smooth, translate } from '../core/math'
 import type { Point, Pose } from '../core/math'
 import { City } from '../world/city'
 import {moveRunner} from './runner'
@@ -93,6 +93,10 @@ export type Cue = 'go'|'count'|'clean'|'gate'|'latch'|'enter'|'exit'|'impact'|'c
   |'incoming'|'cannon'|'clank'|'rattle'|'snap'|'smash'
   |Item|'pulse'|'equip'|'blast'|'ignite'|'extinguish'|'gunshot'|'baton'|'warning'|'hit'|'cough'|'phone'
 export interface Message { title:string; sub:string; life:number; span:number }
+/** Riding along in another player's car: which networked driver, which seat,
+ * and the car body being followed (re-resolved each tick so a driver swapping
+ * cars cannot leave us pointing at a retired body). */
+export interface PassengerRide { driverId:string; seat:number; car:Vehicle; board:number }
 export interface Waypoint extends Point { name:string; key?:string; job?:boolean; y?:number }
 export const STEP = 1/60
 export class Game {
@@ -122,6 +126,12 @@ export class Game {
   home: Vehicle
   lastRide: Vehicle
   nearby: Vehicle | null = null
+  /** Multiplayer passenger seat in someone else's car (null when driving/foot). */
+  passenger: PassengerRide | null = null
+  /** Net hooks wired in main.ts: resolve a remote driver's local car body and
+   * the seats other networked passengers already hold in it. */
+  remoteCar: ((driverId: string) => Vehicle | null) | null = null
+  remoteSeats: ((driverId: string) => Set<number>) | null = null
   time = 0
   clock = 16.05
   timeScale:1|10 = 1
@@ -141,7 +151,7 @@ export class Game {
   jobs=new Director(this)
   fleet=new Fleet()
   garage=new Garage(this)
-  readonly econ=new Economy(this)
+  readonly econ:Economy
   active = false
   notice: Message = {title:'',sub:'',life:0,span:0}
   goal: Waypoint | null = null
@@ -160,15 +170,18 @@ export class Game {
   private solids: Solid[] = []
   constructor() {
     this.home = this.ride = this.lastRide = this.traffic.create(START,'evsedan','player',0x1f6f6b)
+    this.econ = new Economy(this)
     this.jobs.track(this.jobs.night)
   }
-  get p() {return this.ride ?? this.hero}
+  /** The car a passenger is riding in, if any. */
+  get passengerCar() {return this.passenger?.car ?? null}
+  get p() {return this.ride ?? this.passenger?.car ?? this.hero}
   get roadVehicle(){return this.ride??this.bikes.active}
-  get driving() {return !!this.roadVehicle||this.flight.active||!!this.surf.active}
+  get driving() {return !!this.roadVehicle||!!this.passenger||this.flight.active||!!this.surf.active}
   get room(){return this.interior??this.hotel.getName(this)}
   get interior() {return this.driving?null:storeZone(this.hero)}
   get autos() {return this.traffic.autos}
-  get mph() {return this.ride ? Math.round(hypot(this.ride.vx,this.ride.vz)*2.23694) : this.flight.active?this.flight.mph:this.surf.active?this.surf.mph:this.bikes.mph}
+  get mph() {const car=this.ride??this.passenger?.car;return car ? Math.round(hypot(car.vx,car.vz)*2.23694) : this.flight.active?this.flight.mph:this.surf.active?this.surf.mph:this.bikes.mph}
   say(title: string, sub = '', life = 3) {
     this.notice = {title,sub,life,span:life}
   }
@@ -256,6 +269,7 @@ export class Game {
     this.say('Back from the clinic','Car recovered')
   }
   recover() {
+    if(this.passenger){this.passenger=null;this.hero.speed=0}
     this.hotel.cancel()
     this.gallery.close()
     if(this.combat.defeated){this.rescue();return}
@@ -300,9 +314,22 @@ export class Game {
       if(this.hotel.terrace(this))this.flight.interact(this)
       return
     }
+    if(this.passenger){this.exitPassenger();return}
     if(this.surf.interact(this)||this.flight.interact(this)||this.bikes.interact(this))return
     const exiting=!!this.ride
+    if(!exiting&&this.econ.carry){this.say('Hands full','Load the pound into a trunk before getting in.',2.2);return}
     const c=this.ride??this.traffic.closest(this.hero,3.67)
+    if(!c&&!exiting){
+      // Another player's car: climb into a free passenger seat (front or rear).
+      const remote=this.traffic.closestRemote(this.hero,3.67)
+      if(remote){
+        if(this.hero.swimming||!this.hero.grounded||this.city.trace(this.hero,remote,1.2,.06,true)<1){
+          this.say('Get closer','Stand next to the car',1.6);return
+        }
+        if(hypot(remote.vx,remote.vz)>5.2){this.say('Slow down','Wait for the car to slow down',1.8);return}
+        this.boardPassenger(remote);return
+      }
+    }
     if(!c||!exiting&&(this.hero.swimming||!this.hero.grounded||this.city.trace(this.hero,c,1.2,.06,true)<1)){
       this.say('Get closer','Stand next to a stopped car',1.6);return
     }
@@ -327,7 +354,45 @@ export class Game {
     const h=this.hero,inside=!!this.room
     moveRunner(this,i,dt,this.solids,this.jobs.caffeine>0)
     if(!inside&&this.room)this.cue(this.interior?'doorbell':'sync')
-    this.nearby=this.room||h.swimming||!h.grounded||this.traversal.active?null:this.traffic.closest(h,3.67)
+    this.nearby=this.room||h.swimming||!h.grounded||this.traversal.active?null:(this.traffic.closest(h,3.67)??this.traffic.closestRemote(h,3.67))
+  }
+  /** Take a free seat in another player's car. Seats already claimed by other
+   * networked passengers are skipped, so a group fills the front first and
+   * then the back bench in order. */
+  private boardPassenger(car: Vehicle) {
+    const driverId=car.remote
+    if(!driverId)return
+    const used=this.remoteSeats?.(driverId)
+    const seat=passengerSeats(car.kind).find(s=>!used?.has(s.index))
+    if(!seat){this.say('Car full',car.model.name+' has no free seat',2);return}
+    this.passenger={driverId,seat:seat.index,car,board:0}
+    this.nearby=null
+    this.interaction=.117
+    this.navigationUpdate=0
+    Object.assign(this.hero,{speed:0,vy:0,swimming:false,grounded:true})
+    this.cue('latch')
+    this.say(seat.label+' · '+car.model.name,'Press F to step out',2.2)
+  }
+  /** Step out of the passenger seat (or bail out if the car vanishes). */
+  private dropPassenger(cue?:'exit') {
+    const pas=this.passenger
+    if(!pas)return
+    const car=pas.car
+    const spot=passengerSeats(car.kind).find(s=>s.index===pas.seat)??passengerSeats(car.kind)[0]
+    const out=passengerExit(this,car,spot.doorSide)
+    Object.assign(this.hero,out,{y:this.city.ground(out),vy:0,speed:0,grounded:true,swimming:false,h:car.h})
+    this.passenger=null
+    this.nearby=null
+    this.interaction=.117
+    this.navigationUpdate=0
+    if(cue)this.cue(cue)
+  }
+  private exitPassenger() {
+    const pas=this.passenger
+    if(!pas)return
+    const car=this.remoteCar?.(pas.driverId)??pas.car
+    if(hypot(car.vx,car.vz)>4.9){this.say('Slow down','Wait for the car to stop',1.8);return}
+    this.dropPassenger('exit')
   }
   readonly breakPost=(s:Solid,heading:number,speed:number)=>this.effects.debris.strike(this,s,heading,speed)
   private dynamics(input: Input,dt: number) {
@@ -343,6 +408,26 @@ export class Game {
     }
     if(this.access){
       if(this.access.tick(this,dt))this.finishAccess()
+      return
+    }
+    const pas=this.passenger
+    if(pas){
+      // Another player's car is authoritative on their machine: mirror its
+      // seat to the local hero, slide in while boarding, and step out if the
+      // driver leaves the car or the connection drops.
+      const car=this.remoteCar?.(pas.driverId)??null
+      if(!car){this.dropPassenger();return}
+      if(pas.car!==car)pas.car=car
+      const spots=passengerSeats(car.kind)
+      let spot=spots.find(s=>s.index===pas.seat)
+      if(!spot){spot=spots[0];pas.seat=spot.index}
+      pas.board=min(1,pas.board+dt*3.6)
+      const e=smooth(0,1,pas.board)
+      const seat=translate(car,car.h,-spot.z,spot.x)
+      const h=this.hero
+      h.x=mix(h.x,seat.x,e);h.z=mix(h.z,seat.z,e);h.y=mix(h.y,car.y,e)
+      h.h=car.h;h.speed=0;h.vy=0;h.grounded=true;h.swimming=false;h.wet=0
+      this.horn=false
       return
     }
     const c=this.ride
@@ -463,7 +548,7 @@ export class Game {
     this.wheel.tick(this,input,dt)
     if(control.interact) this.interact()
     if(control.recover||input.recover&&(this.access||loading||down)) this.recover()
-    const pedestrian=this.flight.active||this.surf.active?undefined:this.ride?(this.jobs.sunline.transferring?this.jobs.sunline.rider!:undefined):this.hero
+    const pedestrian=this.flight.active||this.surf.active||this.passenger?undefined:this.ride?(this.jobs.sunline.transferring?this.jobs.sunline.rider!:undefined):this.hero
     const f=this.flight
     const landing=f.y<13&&(f.landed||f.mode==='here'||f.speed<5&&f.vy<0)?f:undefined
     this.traffic.update(this.time,dt,this.p,pedestrian,landing)

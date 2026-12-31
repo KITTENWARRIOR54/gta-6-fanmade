@@ -192,7 +192,7 @@ export class Director {
   private carAction(g:Game):Action|null {
     if(g.ride||g.access||g.panel.active||g.wheel.active||g.bikes.active||g.traversal.active||g.surf.active||g.flight.active)return null
     const c=g.nearby
-    if(!c||c.driver!==null||c.role==='rival')return null
+    if(!c||c.remote||c.driver!==null||c.role==='rival')return null
     const co=cos(c.h),sn=sin(c.h),dx=g.p.x-c.x,dz=g.p.z-c.z
     // Car-local axes: +x toward the passenger door, +z toward the tail.
     const side=dx*co+dz*sn
@@ -215,7 +215,7 @@ export class Director {
     }}
   }
   private prompt(g:Game):Action|null {
-    if(g.access||g.panel.active||g.garage.active||g.traversal.active||g.gallery.active||g.bikes.active)return null
+    if(g.passenger||g.access||g.panel.active||g.garage.active||g.traversal.active||g.gallery.active||g.bikes.active)return null
     if(g.surf.active)return this.foam.action(g)
     if(g.flight.active)return this.cloud.action(g)
     if(g.gallery.canOffer(g))return {label:'Prism Tide  ·  Free play',run:()=>g.gallery.begin(g)}

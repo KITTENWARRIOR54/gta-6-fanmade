@@ -114,6 +114,68 @@ function findSite(g:Game,c:Vehicle,enter:boolean,l:Layout):Site|null {
   return best
 }
 
+/** One seat a networked passenger can take. Index 0 is the front passenger
+ * seat; the rest are the back bench (right, left, middle). Indices are stable
+ * on the wire, so the host and every other client put the same body in the
+ * same seat. */
+export interface PassengerSeat {
+  index:number
+  row:'front'|'rear'
+  side:number
+  /** Cabin-space hip anchor, the same frame seatAnchor() uses for the driver. */
+  x:number; y:number; z:number
+  /** Carpet height under the feet. */
+  floor:number
+  /** Door this seat gets in and out through (-1 left, +1 right). */
+  doorSide:number
+  label:string
+}
+
+// Rear backrest centre in car coordinates, matching the rear bench the cabin
+// interior is built around (see vehicle-cabin rearSeatZ).
+const rearBack:Partial<Record<CarKind,number>>={
+  cabrio:.952,coupe:.948,suv:1.239,hatch:.94,muscle:1.24,trail:1.191,
+  crossover:1.15,hardtop:1.225,lander:1.312,compact:.98,
+  evsuv:1.239,evcompact:.98,turbohatch:.94,luxsuv:1.239,wagon:1.0,van:1.02,
+  supercar:.94,gtcoupe:.948,
+}
+const tallRear=new Set<CarKind>(['suv','crossover','evsuv','luxsuv','van','wagon','lander','bus','ambulance','trail'])
+const wideRear=new Set<CarKind>(['suv','crossover','evsuv','luxsuv','van','wagon','lander','limo','bus','ambulance'])
+
+/** Every passenger seat this body actually has. Two-seat pickups only get the
+ * front passenger seat; saloons, hatches and SUVs get the rear bench too. */
+export function passengerSeats(kind:CarKind):PassengerSeat[]{
+  const l=accessLayout(kind)
+  const floor=min(l.sill-.036,l.seatY-.146)
+  const seats:PassengerSeat[]=[{index:0,row:'front',side:1,x:l.seatX,y:l.seatY,z:l.seatZ,floor,doorSide:1,label:'Front seat'}]
+  if(kind==='truck'||kind==='evtruck')return seats
+  const z=kind==='limo'?1.72:kind==='bus'?1.2:(rearBack[kind]??1.006)-.34
+  const y=l.seatY+(tallRear.has(kind)?.065:.012)
+  const w=(l.w-.169)*.493
+  seats.push({index:1,row:'rear',side:1,x:w,y,z,floor,doorSide:1,label:'Rear seat'})
+  seats.push({index:2,row:'rear',side:-1,x:-w,y,z,floor,doorSide:-1,label:'Rear seat'})
+  if(wideRear.has(kind))seats.push({index:3,row:'rear',side:0,x:0,y,z:z-.02,floor,doorSide:1,label:'Rear middle'})
+  return seats
+}
+
+/** A clear spot on the pavement (or bridge deck) to stand a passenger down
+ * after they step out, preferring the door side of their seat. Falls back to
+ * hugging the bodywork if the kerb is crowded. */
+export function passengerExit(g:Game,c:Vehicle,side:number){
+  const l=accessLayout(c.kind)
+  const zs=[l.seatZ+.1,l.seatZ-.32,l.seatZ+.52,l.seatZ-.85,0,l.seatZ+1.05]
+  for(const gap of [.62,.86,1.12,1.45,1.8])
+    for(const z of zs){
+      const p=local(c,side*(l.w+gap),z)
+      if(abs(g.city.ground(p)-c.y)<.55&&clear(g,c,p,.34,true))return p
+    }
+  for(const gap of [.62,.9,1.2]){
+    const p=local(c,side*(l.w+gap),l.seatZ)
+    if(abs(g.city.ground(p)-c.y)<.95)return p
+  }
+  return local(c,side*(l.w+.62),l.seatZ)
+}
+
 /** One continuous, reversible transition. The door, character and camera read
  * the same time source. The final seat or foot position is committed exactly once. */
 export class VehicleAccess {

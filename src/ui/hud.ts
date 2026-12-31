@@ -589,12 +589,12 @@ export class HUD {
     const atCabin=f.near&&!f.next
     const action=atCabin?null:j.action,vault=j.locked||atCabin?null:g.traversal.hint
     const air=j.cloud.active?'Reset':f.active?f.landed?'Exit':f.auto?'Cancel':'Land':f.next?'Call':'Fly'
-    put('enter',board?g.surf.recalling?'Call':'Ride':g.surf.active?j.foam.active?'Reset':'Swim':f.active||f.near?air:g.bikes.active?'Step off':g.ride?'Exit':bike?'Ride':'Enter')
+    put('enter',board?g.surf.recalling?'Call':'Ride':g.surf.active?j.foam.active?'Reset':'Swim':f.active||f.near?air:g.bikes.active?'Step off':g.ride||g.passenger?'Exit':bike?'Ride':'Enter')
     if(!g.driving)put('brake',vault?'Vault':'Jump')
-    prompt.hidden=down||beat.active||f.active&&!action||(!f.near&&!board&&!action&&(!g.nearby&&!bike||j.tide.active||j.cut.active)&&!vault)
+    prompt.hidden=down||beat.active||f.active&&!action||(!f.near&&!board&&!action&&!g.passenger&&(!g.nearby&&!bike||j.tide.active||j.cut.active)&&!vault)
     if(!prompt.hidden){
-      const key=action?(pad?'RB':this.touch?'Use':'E'):vault?(pad?'X':this.touch?'Tap':'Space'):(pad?'Y':this.touch?board?g.surf.recalling?'Call':'Ride':f.near?air:bike?'Ride':'Enter':'F')
-      const label=action?.label??(board?(this.touch?'':g.surf.recalling?'Call ':'Ride ')+'Skimmer':f.near?this.touch?'Aster H4':f.title:vault?'Vault '+(vault.style==='bars'?'rail':vault.style):bike?(this.touch?'':'Ride ')+bike.model.name:(this.touch?'':'Enter ')+g.nearby?.model.name)
+      const key=action?(pad?'RB':this.touch?'Use':'E'):vault?(pad?'X':this.touch?'Tap':'Space'):(pad?'Y':this.touch?board?g.surf.recalling?'Call':'Ride':f.near?air:bike?'Ride':g.passenger?'Step out':'Enter':'F')
+      const label=action?.label??(g.passenger?(this.touch?'':'Step out · ')+g.passenger.car.model.name:board?(this.touch?'':g.surf.recalling?'Call ':'Ride ')+'Skimmer':f.near?this.touch?'Aster H4':f.title:vault?'Vault '+(vault.style==='bars'?'rail':vault.style):bike?(this.touch?'':'Ride ')+bike.model.name:g.nearby?.remote?(this.touch?'':'Ride along · ')+g.nearby.model.name:(this.touch?'':'Enter ')+g.nearby?.model.name)
       const value='<kbd>'+key+'</kbd> '+label
       if(prompt.innerHTML!==value)prompt.innerHTML=value
     }
@@ -670,6 +670,8 @@ export class HUD {
     // above the armory overlay by the #auxBar z-index, instead of vanishing.
     el('wheelBtn').hidden=!this.armory.showing&&!(street&&!down)
     el('wheelBtn').textContent=this.armory.showing?'Close':'Wheel'
+    el('phoneBtn').hidden=!street
+    el('pocketBtn').hidden=!street
   }
   private perfFrames=0
   private perfAt=0
@@ -685,8 +687,10 @@ export class HUD {
     this.syncMouse()
     this.wheelUpdate()
     this.touchButtons()
+    this.econUi.drawFx()
     if(this.hotel.draw())return
     if(this.garage.draw())return
+    if(this.econUi.draw())return
     if(this.gallery.draw(this.touch))return
     const g=this.g
     if(g.hotel.getName(g)!==this.lastRoom||g.driving!==this.lastDrive||g.flight.active!==this.lastFlight||!!g.surf.active!==this.lastSurf||this.control.gamepad!==this.lastPad||steeringMode()!==this.lastSteer)this.hints()

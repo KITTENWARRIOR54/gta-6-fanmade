@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { clone as skeletonClone } from 'three/addons/utils/SkeletonUtils.js'
-import { accessLayout } from '../sim/access'
+import { accessLayout, passengerSeats } from '../sim/access'
 import { seatAnchor } from './driver-pose'
 import { clamp, max, sin, TAU, translate } from '../core/math'
 import type { Game } from '../sim/game'
@@ -120,15 +120,18 @@ export class MichelleActor {
   /** Active-character pose from live game state (walk/run/seat/swim/idle). */
   update(g: Game, carPOV: boolean) {
     const h = g.hero
-    const car = g.garage.preview ?? g.ride
+    const car = g.garage.preview ?? g.ride ?? g.passenger?.car
     this.group.visible = !carPOV
     this.group.updateMatrixWorld(true)
     this.reset()
     const b = this.bones
     if (car && (g.driving || g.ride === car)) {
-      // Seated in the car at the same seat anchor the procedural rig uses.
+      // Seated in the car at the same seat anchor the procedural rig uses;
+      // a passenger sits on their chosen seat with a live idle instead.
+      const riding = !g.ride && !g.garage.preview && g.passenger ? g.passenger : null
       const layout = accessLayout(car.kind)
-      const at = seatAnchor(car.kind, layout, undefined, this.at)
+      const seats = riding ? passengerSeats(car.kind) : null
+      const at = riding ? seats!.find(s => s.index === riding.seat) ?? seats![0] : seatAnchor(car.kind, layout, undefined, this.at)
       const p = translate(car, car.h, -at.z, at.x)
       this.group.position.set(p.x, h.y + at.y, p.z)
       this.group.rotation.set(0, FACE_OFF - car.h, 0)
@@ -140,6 +143,15 @@ export class MichelleActor {
       this.swing(b.lArm, -0.92); this.swing(b.rArm, -0.92)
       this.swing(b.lFore, -0.45); this.swing(b.rFore, -0.45)
       this.swing(b.spine2, -0.08)
+      if (riding) {
+        const t = g.time, ph = riding.seat * 1.7 + .4
+        const steer = clamp(car.steer ?? 0, -1, 1)
+        this.swing(b.spine1, 0.03 * steer + 0.015 * sin(t * 0.83 + ph))
+        this.swing(b.spine2, -0.08 + 0.02 * sin(t * 1.35 + ph))
+        this.swing(b.head, 0.05 * sin(t * 0.31 + ph * 1.9) + 0.16 * steer)
+        this.swing(b.lArm, 0.05 * sin(t * 0.83 + ph))
+        this.swing(b.rArm, 0.05 * sin(t * 0.83 + ph + 1.3))
+      }
       return
     }
     const swimming = !!h.swimming

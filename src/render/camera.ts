@@ -102,7 +102,10 @@ export class FollowCamera {
     this.hold=max(0,this.hold-dt)
   }
   update(g:Game,input:Controls,dt:number,instant=false) {
-    const bike=g.bikes.active,c=g.ride??bike
+    const rideCar=g.ride??g.passenger?.car??null
+    const bike=g.bikes.active,c=rideCar??bike
+    // Passengers get the two exterior chase views only (no cockpit or bonnet).
+    if(g.passenger&&!g.ride&&this.mode>1)this.mode=0
     this.carModes=!!g.ride&&!g.access&&!g.garage.active&&!g.wheel.active&&!g.flight.active&&!g.surf.active&&!bike
     if(!this.carModes&&this.mode===3){
       this.mode=0
@@ -313,7 +316,7 @@ export class FollowCamera {
     const upstairs=!c&&inSuite(p)
     const hotel=!c&&!g.hotel.terrace(g)&&inLobby(p,.1)
     const indoor=!c&&(hotel||inShop(p,.1))
-    const car=access?.car??g.ride
+    const car=access?.car??rideCar
     const custom=car&&carViews[car.kind]
     const chase=custom?(mode===2&&c?custom.bonnet:mode===1?custom.wide-.85:custom.near-.55)
       :bike?(mode===1?7.83:5.45):(mode===1?9.05:mode===2&&c?-1.36:6.08)+((vehicle?.model.length??4.88)-4.88)*.44
@@ -414,8 +417,8 @@ export class FollowCamera {
     this.view.position.copy(this.position)
     const shake=g.shake
     this.view.position.y+=sin(g.time*48)*shake*.078
-    const pitch=this.bikePOV&&bike?(back?.082:.254-velocity*.024)-bike.pitch*.37:this.pitch+(wide?.015:0)*(1-aim)+(c?-.022*velocity:0)-.09*aim+(g.ride?g.ride.pitch*.2:0)
-    const roll=shake*.023*cos(g.time*45)+(bike?-bike.lean*(back?-1:1)*(this.bikePOV?.462:.127):g.ride?-g.ride.roll*.16:-g.gait.turn*.014*stride)
+    const pitch=this.bikePOV&&bike?(back?.082:.254-velocity*.024)-bike.pitch*.37:this.pitch+(wide?.015:0)*(1-aim)+(c?-.022*velocity:0)-.09*aim+(rideCar?rideCar.pitch*.2:0)
+    const roll=shake*.023*cos(g.time*45)+(bike?-bike.lean*(back?-1:1)*(this.bikePOV?.462:.127):rideCar?-rideCar.roll*.16:-g.gait.turn*.014*stride)
     this.euler.set(-pitch+.018*shake*sin(g.time*36),-yaw,roll,'YXZ')
     this.view.quaternion.setFromEuler(this.euler)
     if(!c)input.sight={x:this.position.x,y:this.view.position.y,z:this.position.z,pitch:pitch-.018*shake*sin(g.time*36)}

@@ -519,7 +519,7 @@ class Soundscape {
   }
   update(g:Game,sound:Sound) {
     const t=this.context.currentTime
-    const bike=g.bikes.active,c=g.ride??bike,f=g.flight
+    const bike=g.bikes.active,rideCar=g.ride??g.passenger?.car??null,c=rideCar??bike,f=g.flight
     const nearVehicle=g.lastRide
     const speed=c?hypot(c.vx,c.vz):0
     const distance=c?0:dist(nearVehicle,g.hero)
@@ -572,7 +572,7 @@ class Soundscape {
       level(layer.source.playbackRate,clamp(rpm/BIKE_RPM[kind],.31,3.3),t,.039)
       level(layer.filter.frequency,(kind==='sport'?1081:691)+1950*throttle+v*1639,t,.037)
     }
-    const id=bike?(bike.kind==='sport'?-2:-3):g.ride?.id??-1
+    const id=bike?(bike.kind==='sport'?-2:-3):rideCar?.id??-1
     if(c&&this.current===id&&(this.previousGear<c.gear||throttle<.17&&this.oldThrottle>.71&&speed>12)) {
       this.burst(0,218,.3,.166,true)
       this.burst(.013,911,.096,.205)

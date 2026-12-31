@@ -10,12 +10,14 @@ import {fruitStand} from '../world/pomelo'
 import {wheel} from '../world/pier'
 import {foamStarts} from '../world/foam-run'
 import {crate} from '../world/fresh-route'
+import {GAS_POINTS,HOMES,GUN_SHOPS} from '../world/pois'
+import {dealership} from '../world/dealership'
 import type {Color} from '../sim/director'
 import type {Anchor,ChartCamera,Pin,Pixel} from './chart-layout'
 
 export const ink:Record<Color,string>={gold:'#ffce72',mint:'#75e5c2',coral:'#ff8778',blue:'#71bfff'}
-type Kind='job'|'place'|'stop'|'board'|'pad'
-const GLYPH:Record<Kind,string>={job:'$',place:'◆',stop:'●',board:'≈',pad:'H'}
+type Kind='job'|'place'|'stop'|'board'|'pad'|'gas'|'home'|'gun'|'dealer'
+const GLYPH:Record<Kind,string>={job:'$',place:'◆',stop:'●',board:'≈',pad:'H',gas:'F',home:'⌂',gun:'✚',dealer:'◈'}
 export interface Destination extends Anchor {
   kind:Kind
   label:string
@@ -49,6 +51,12 @@ export function destinations(g:Game,view:ChartCamera){
   place(garagePoint,'#92dfe7')
   place(orlaPoint,'#71e3d1')
   place(fruitStand,'#ffb351')
+  // Street-economy POIs live on their real lots: fuel forecourts, houses,
+  // gun stores and the Vantage showroom all route through the road graph.
+  for(const s of GAS_POINTS)place({x:s.x,z:s.z,name:s.name,key:'gas:'+s.key},'#7fe0ff',0,scale<1?-18:0,'gas')
+  for(const h of HOMES)place({x:h.x,z:h.z,name:h.name,key:'home:'+h.id},'#ffd08a',0,scale<1?18:0,'home')
+  for(const s of GUN_SHOPS)place({x:s.x,z:s.z,name:s.name,key:'gun:'+s.key},'#ff9a8c',0,scale<1?-18:0,'gun')
+  place({x:dealership.marker.x,z:dealership.marker.z,name:dealership.name,key:'dealer'},'#d7b3ff',0,scale<1?18:0,'dealer')
   for(const job of g.jobs.displayed){
     if(job===g.jobs.foam){
       foamStarts.forEach((at,n)=>add(at,at.key,'job',at.label,ink.mint,()=>g.jobs.foam.track(g,n),-24,0))

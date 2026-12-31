@@ -12,6 +12,7 @@ import type { Materials } from './materials'
 import { PlayerMesh } from './people'
 import type { MichelleActor } from './michelle'
 import { locomotionPose } from './locomotion'
+import { passengerPose } from './passenger-pose'
 import { bikeModel } from './bike-model'
 import { bikeFrame, bikePose, forkTurn } from './bike-pose'
 import { tourHelicopter } from './aircraft-model'
@@ -87,6 +88,8 @@ export class RemoteView {
   private tracers: Tracer[] = []
   private tracerGeo = new T.CylinderGeometry(1, 1, 1, 5, 1, true)
   private tracerUp = new T.Vector3(0, 1, 0)
+  /** Resolves the car body a networked passenger is riding in, by driver id. */
+  private resolveCar: ((driverId: string) => Vehicle | null) | null = null
 
   /** A shot streak from a remote player, spawned when their fireSeq advances. */
   private spawnTracer(from: { x: number; y: number; z: number }, to: { x: number; y: number; z: number }, now: number) {
@@ -148,7 +151,8 @@ export class RemoteView {
     rig.wardrobeMat?.dispose()
   }
 
-  update(game: Game, peers: Iterable<RemotePeer>, now: number) {
+  update(game: Game, peers: Iterable<RemotePeer>, now: number, resolveCar?: (driverId: string) => Vehicle | null) {
+    if (resolveCar) this.resolveCar = resolveCar
     const seen = new Set<string>()
     const p = game.p
     for (const peer of peers) {
@@ -269,9 +273,14 @@ export class RemoteView {
     }
     entry.lastH = cur.h; entry.lastHT = now
 
+    // A passenger streams the host car's pose plus their seat index and the
+    // driver's id: they are drawn seated inside that car, never in a second one.
+    const seatIndex = cur.mode === 'car' ? (cur.seat ?? -1) : -1
+    const ridingAlong = seatIndex >= 0 && !!cur.rideBy
+
     // A female sender on foot/in a car is the Michelle rig when available.
     let michelleOn = false
-    if (cur.female && (cur.mode === 'foot' || cur.mode === 'car')) {
+    if (cur.female && !ridingAlong && (cur.mode === 'foot' || cur.mode === 'car')) {
       const mic = this.michelleFor(entry)
       if (mic) {
         const phase = frac(cur.stride / TAU)
@@ -354,8 +363,19 @@ export class RemoteView {
       pilotPose(rig, { hero: { x: cur.x, y: cur.y, z: cur.z, h: cur.h }, flight: f } as any)
       rig.fit()
     } else if (cur.mode === 'car') {
-      this.poseDriver(entry, rig, peer, cur)
+      if (ridingAlong) this.posePassenger(entry, rig, peer, cur, seatIndex, game)
+      else this.poseDriver(entry, rig, peer, cur)
     }
+  }
+
+  /** Networked passenger posed in the host car's cabin at their seat index. */
+  private posePassenger(entry: Entry, rig: PlayerMesh, peer: RemotePeer, cur: Snapshot, seatIndex: number, game: Game) {
+    const car = cur.rideBy ? this.resolveCar?.(cur.rideBy) ?? null : null
+    if (!car) { rig.root.visible = false; return }
+    passengerPose(rig, car, seatIndex, game.time, peer.walker.seed, 1)
+    rig.hairFlow({ time: game.time, gait: { speed: cur.speed, move: 1, turn: entry.turnSm, phase: 0 } })
+    rig.setWet(0)
+    rig.fit()
   }
 
   /** Seated driver: the same cabin-frame + limb-solver path the local hero

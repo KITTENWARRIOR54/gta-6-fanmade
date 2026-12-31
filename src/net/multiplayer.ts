@@ -2,6 +2,8 @@ import { NetSession, defaultName } from './session'
 import type { NetStatus, PresenceEntry, PublicRoom, RosterEntry, SessionTransport } from './session'
 import { ServerSession, normalizeServerUrl } from './server-session'
 import type { Snapshot } from './protocol'
+import type { DealerBuyResult, DealerMarket, DealerOffer, MarketMode } from '../sim/drugs'
+import type { TradeWire } from '../sim/trade'
 
 /**
  * One session object for the game/UI, whichever transport is underneath:
@@ -22,6 +24,10 @@ export class Multiplayer implements SessionTransport {
   onRemoteGone: (id: string) => void = () => {}
   onDamage: (id: string, amt: number, from: { x: number; y: number; z: number }) => void = () => {}
   onCorrection: (snap: Snapshot) => void = () => {}
+  onMarket: (market: DealerMarket) => void = () => {}
+  onMarketUpdate: (dealerId: string, offers: DealerOffer[]) => void = () => {}
+  onMarketBuyResult: (result: DealerBuyResult) => void = () => {}
+  onTrade: (fromId: string, fromName: string, wire: unknown) => void = () => {}
 
   private transport: SessionTransport = new NetSession()
 
@@ -40,6 +46,7 @@ export class Multiplayer implements SessionTransport {
   get rooms() { return this.transport.rooms }
   get serverConnected() { return this.transport.serverConnected }
   get serverUrl() { return this.transport.serverUrl }
+  get marketMode(): MarketMode { return this.transport.marketMode }
 
   private wire(t: SessionTransport) {
     t.onStatus = (status, message) => this.onStatus(status, message)
@@ -53,7 +60,16 @@ export class Multiplayer implements SessionTransport {
     t.onRemoteGone = id => this.onRemoteGone(id)
     t.onDamage = (...args) => this.onDamage(...args)
     t.onCorrection = snap => this.onCorrection(snap)
+    t.onMarket = market => this.onMarket(market)
+    t.onMarketUpdate = (dealerId, offers) => this.onMarketUpdate(dealerId, offers)
+    t.onMarketBuyResult = result => this.onMarketBuyResult(result)
+    t.onTrade = (fromId, fromName, wire) => this.onTrade(fromId, fromName, wire)
   }
+
+  marketRequest() { this.transport.marketRequest() }
+  marketBuy(reqId: string, dealerId: string, offerId: string, qty: number) { this.transport.marketBuy(reqId, dealerId, offerId, qty) }
+  marketRefresh() { this.transport.marketRefresh() }
+  sendTrade(to: string, wire: TradeWire): boolean { return this.transport.sendTrade(to, wire) }
 
   get usingServer() { return this.transport instanceof ServerSession }
 

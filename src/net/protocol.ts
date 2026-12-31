@@ -58,6 +58,10 @@ export interface Snapshot {
   female?: boolean
   pilotSide?: number
   turn?: number
+  /** Passenger seats: seat index (0 front right, 1.. rear bench) and the id
+   * of the driver whose car this player is riding in. Absent while driving. */
+  seat?: number
+  rideBy?: string
   /** combat v3: health, latest shot (fireSeq/aim point/origin), addressed damage */
   hp?: number
   fireSeq?: number
@@ -124,6 +128,8 @@ export function sanitizeSnapshot(raw: unknown): Snapshot | null {
   if (typeof s.top === 'string' && tops.some(t => t.id === s.top)) snap.top = s.top
   if (typeof s.shorts === 'string' && shorts.some(t => t.id === s.shorts)) snap.shorts = s.shorts
   if (typeof s.pilotSide === 'number') snap.pilotSide = s.pilotSide < 0 ? -1 : 1
+  if (typeof s.seat === 'number' && Number.isFinite(s.seat)) snap.seat = Math.floor(clamp(s.seat, 0, 7))
+  if (typeof s.rideBy === 'string' && s.rideBy.length) snap.rideBy = s.rideBy.slice(0, 80)
   if (typeof s.fireSeq === 'number' && Number.isFinite(s.fireSeq)) snap.fireSeq = Math.floor(clamp(s.fireSeq, 0, 2147483647))
   if (typeof s.dmgSeq === 'number' && Number.isFinite(s.dmgSeq)) snap.dmgSeq = Math.floor(clamp(s.dmgSeq, 0, 2147483647))
   if (typeof s.dmgAmt === 'number') snap.dmgAmt = clamp(s.dmgAmt, 0, 1000)
@@ -191,6 +197,9 @@ export function sampleSnapshots(list: readonly TimedSnapshot[], renderAt: number
   out.top = b.snap.top
   out.shorts = b.snap.shorts
   out.pilotSide = b.snap.pilotSide ?? a.snap.pilotSide
+  // Seat assignments are discrete like the mode itself: never blend them.
+  out.seat = b.snap.seat
+  out.rideBy = b.snap.rideBy
   out.seq = b.snap.seq
   // Combat events are discrete: always read from the newest snapshot.
   out.fireSeq = b.snap.fireSeq
@@ -277,6 +286,21 @@ function captureSnapshotMode(g: Game): Snapshot {
       stride: g.hero.stride, bikeKind: bike.kind, bikeColour: bike.spot.colour,
       lean: bike.lean, steer: bike.steer, wheel: bike.front, pitch: bike.pitch,
       brake: bike.brake, mph: g.mph, clock: g.clock,
+    }
+  }
+  // Riding along in another player's car: stream the host car's pose plus
+  // which seat we hold, so every client (including the host) can pose our
+  // body inside that same car instead of spawning a second one.
+  const pas = g.passenger
+  if (pas) {
+    const car = pas.car
+    return {
+      v: 1, mode: 'car', x: car.x, y: car.y, z: car.z, h: angle(car.h),
+      vx: car.vx, vy: 0, vz: car.vz, speed: hypot(car.vx, car.vz),
+      stride: g.hero.stride, kind: car.kind, color: car.color, helm: car.helm, lean: 0,
+      steer: car.steer, wheel: car.wheel, brake: car.brake,
+      roll: car.roll, pitch: car.pitch, mph: g.mph, clock: g.clock,
+      seat: pas.seat, rideBy: pas.driverId,
     }
   }
   const ride = g.ride

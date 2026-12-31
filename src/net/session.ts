@@ -2,6 +2,12 @@ import { Peer } from 'peerjs'
 import type { DataConnection } from 'peerjs'
 import { MAX_PLAYERS, PLAYER_COLORS, sanitizeSnapshot } from './protocol'
 import type { Snapshot } from './protocol'
+import {
+  MARKET_ROTATION_MS, createDealerMarket, deductDealerOffer, sanitizeDealerBuyResult, sanitizeDealerMarket,
+} from '../sim/drugs'
+import type { DealerBuyResult, DealerMarket, DealerOffer, MarketMode } from '../sim/drugs'
+import { sanitizeTradeWire } from '../sim/trade'
+import type { TradeWire } from '../sim/trade'
 
 /**
  * Peer-to-peer room session over WebRTC (PeerJS).
@@ -59,6 +65,17 @@ export interface SessionTransport {
   onDamage: (id: string, amt: number, from: { x: number; y: number; z: number }) => void
   /** Server movement correction for our own claimed position. */
   onCorrection: (snap: Snapshot) => void
+  /** Where the shared dealer market is authoritative right now. */
+  readonly marketMode: MarketMode
+  onMarket: (market: DealerMarket) => void
+  onMarketUpdate: (dealerId: string, offers: DealerOffer[]) => void
+  onMarketBuyResult: (result: DealerBuyResult) => void
+  onTrade: (fromId: string, fromName: string, wire: unknown) => void
+  marketRequest(): void
+  marketBuy(reqId: string, dealerId: string, offerId: string, qty: number): void
+  marketRefresh(): void
+  /** Relay a trade message; false when the target is not in the room. */
+  sendTrade(to: string, wire: TradeWire): boolean
   createRoom(name: string, code?: string): Promise<string>
   joinRoom(name: string, code: string, quickPlay?: boolean): Promise<void>
   sendState(snap: Snapshot): void
@@ -70,12 +87,18 @@ export interface SessionTransport {
 
 type Wire =
   | { t: 'hello'; name: string }
-  | { t: 'welcome'; id: string; roster: RosterEntry[] }
+  | { t: 'welcome'; id: string; roster: RosterEntry[]; market?: DealerMarket }
   | { t: 'roster'; roster: RosterEntry[] }
   | { t: 'state'; id: string; name: string; color: number; snap: Snapshot }
   | { t: 'chat'; id: string; name: string; text: string }
   | { t: 'leave'; id: string }
   | { t: 'full' }
+  | { t: 'market'; market: DealerMarket }
+  | { t: 'market:req' }
+  | { t: 'market:buy'; reqId: string; dealerId: string; offerId: string; qty: number }
+  | { t: 'market:buy-result'; result: DealerBuyResult }
+  | { t: 'market:refresh' }
+  | { t: 'trade'; to?: string; from?: string; name?: string; wire: TradeWire }
 
 const PREFIX = 'ember-shores-vespera-v1'
 export const PUBLIC_CODE = 'PUBLIC'
@@ -135,6 +158,17 @@ export class NetSession implements SessionTransport {
   onRemoteGone: (id: string) => void = () => {}
   onDamage: (id: string, amt: number, from: { x: number; y: number; z: number }) => void = () => {}
   onCorrection: (snap: Snapshot) => void = () => {}
+  onMarket: (market: DealerMarket) => void = () => {}
+  onMarketUpdate: (_dealerId: string, _offers: DealerOffer[]) => void = () => {}
+  onMarketBuyResult: (_result: DealerBuyResult) => void = () => {}
+  onTrade: (_fromId: string, _fromName: string, _wire: unknown) => void = () => {}
+
+  /** Hosts run the room's market on this machine; guests follow the host. */
+  get marketMode(): MarketMode {
+    if (this.status === 'hosting' && this.isHost) return 'host'
+    if (this.status === 'connected') return 'guest'
+    return 'offline'
+  }
 
   private peer: Peer | null = null
   private guests = new Map<string, DataConnection>()
@@ -142,6 +176,10 @@ export class NetSession implements SessionTransport {
   private joinTimer = 0
   private settleJoin: (() => void) | null = null
   private failJoin: ((message: string) => void) | null = null
+  private hostMarket: DealerMarket | null = null
+  private marketTimer = 0
+  private lastHostRefresh = 0
+  private refreshTimer = 0
 
   private setStatus(status: NetStatus, message = '') {
     this.status = status
@@ -177,9 +215,107 @@ export class NetSession implements SessionTransport {
     peer.on('connection', conn => this.acceptGuest(conn))
     peer.on('error', err => this.setStatus('error', describeError(err, clean)))
     peer.on('disconnected', () => peer.reconnect())
+    // The host owns the room's shared dealer market: create it before announcing
+    // the room so the status callback can already read it.
+    this.ensureHostMarket()
     this.setStatus('hosting', `Room ${clean} is open — share the code or invite link.`)
+    this.onMarket(this.hostMarket!)
+    window.clearInterval(this.marketTimer)
+    this.marketTimer = window.setInterval(() => {
+      if (!this.isHost || this.status !== 'hosting' || !this.hostMarket) return
+      if (Date.now() >= this.hostMarket.nextRefreshAt) {
+        this.rotateHostMarket()
+        this.publishHostMarket()
+      }
+    }, 1000)
     this.onRoster()
     return clean
+  }
+
+  // ---- host-side shared dealer market ------------------------------------------
+  private ensureHostMarket(): DealerMarket {
+    const now = Date.now()
+    if (!this.hostMarket || now >= this.hostMarket.nextRefreshAt) {
+      const rotation = this.hostMarket ? this.hostMarket.rotation + 1 : Math.floor(now / MARKET_ROTATION_MS)
+      this.hostMarket = createDealerMarket(rotation, now, now + MARKET_ROTATION_MS)
+    }
+    return this.hostMarket
+  }
+  private rotateHostMarket(): DealerMarket {
+    const now = Date.now()
+    const rotation = (this.hostMarket?.rotation ?? Math.floor(now / MARKET_ROTATION_MS)) + 1
+    this.hostMarket = createDealerMarket(rotation, now, now + MARKET_ROTATION_MS)
+    return this.hostMarket
+  }
+  /** Push the host's market to our own economy and every guest. */
+  private publishHostMarket() {
+    if (!this.hostMarket) return
+    this.broadcast({ t: 'market', market: this.hostMarket })
+    this.onMarket(this.hostMarket)
+  }
+  private hostMarketBuy(reqId: string, dealerId: string, offerId: string, qty: number): DealerBuyResult {
+    const market = this.ensureHostMarket()
+    const dealer = market.dealers.find(d => d.id === dealerId)
+    const offer = dealer?.offers.find(o => o.id === offerId)
+    let result: DealerBuyResult
+    if (!dealer || !offer) result = { reqId, ok: false, message: 'Sold out — that line is gone.' }
+    else if (!Number.isInteger(qty) || qty < 1 || qty > offer.qty) result = { reqId, ok: false, message: `Only ${offer.qty} left in stock.` }
+    else if (!deductDealerOffer(market, dealerId, offerId, qty)) result = { reqId, ok: false, message: 'Stock changed — try again.' }
+    else result = { reqId, ok: true, dealerId, offerId, qty, price: offer.price * qty }
+    return result
+  }
+  marketRequest() {
+    if (this.status === 'hosting' && this.isHost) {
+      this.onMarket(this.ensureHostMarket())
+    } else if (this.status === 'connected' && this.hostConn) {
+      this.send(this.hostConn, { t: 'market:req' })
+    }
+  }
+  marketBuy(reqId: string, dealerId: string, offerId: string, qty: number) {
+    if (this.status === 'hosting' && this.isHost) {
+      const result = this.hostMarketBuy(reqId, dealerId, offerId, qty)
+      if (result.ok) {
+        // Guests see the new stock; our own economy applies the result below.
+        this.broadcast({ t: 'market', market: this.hostMarket! })
+      }
+      this.onMarketBuyResult(result)
+    } else if (this.status === 'connected' && this.hostConn) {
+      this.send(this.hostConn, { t: 'market:buy', reqId, dealerId, offerId, qty })
+    }
+  }
+  marketRefresh() {
+    if (this.status === 'hosting' && this.isHost) this.hostRefresh()
+    else if (this.status === 'connected' && this.hostConn) {
+      this.send(this.hostConn, { t: 'market:refresh' })
+    }
+  }
+  /** Rotate the shared market now, or as soon as the short cooldown allows. */
+  private hostRefresh() {
+    const run = () => {
+      this.refreshTimer = 0
+      this.lastHostRefresh = Date.now()
+      this.rotateHostMarket()
+      this.publishHostMarket()
+    }
+    const wait = this.lastHostRefresh + 1500 - Date.now()
+    if (wait <= 0) run()
+    else if (!this.refreshTimer) this.refreshTimer = window.setTimeout(run, wait)
+  }
+  sendTrade(to: string, wire: TradeWire): boolean {
+    const clean = sanitizeTradeWire(wire)
+    if (!clean || !to || to === this.selfId) return false
+    if (this.status === 'hosting' && this.isHost) {
+      const conn = this.guests.get(to)
+      if (!conn) return false
+      this.send(conn, { t: 'trade', from: this.selfId, name: this.selfName, wire: clean })
+      return true
+    }
+    if (this.status === 'connected' && this.hostConn) {
+      if (!this.roster.some(r => r.id === to)) return false
+      this.send(this.hostConn, { t: 'trade', to, wire: clean })
+      return true
+    }
+    return false
   }
 
   /** Join a room by code; `PUBLIC` first tries to join, then hosts if empty. */
@@ -289,7 +425,7 @@ export class NetSession implements SessionTransport {
         }
         this.roster = [...this.roster.filter(r => r.id !== guestId), entry]
         if (guestId === this.selfId) this.selfColor = entry.color
-        this.send(from, { t: 'welcome', id: guestId, roster: this.roster })
+        this.send(from, { t: 'welcome', id: guestId, roster: this.roster, market: this.ensureHostMarket() })
         this.broadcastRoster(except(from))
         this.onJoin(entry)
         this.onRoster()
@@ -307,6 +443,34 @@ export class NetSession implements SessionTransport {
         if (!text) return
         this.onChat(guestId, known.name, text)
         this.broadcast({ t: 'chat', id: guestId, name: known.name, text }, except(from))
+      } else if (msg.t === 'market:req') {
+        this.send(from, { t: 'market', market: this.ensureHostMarket() })
+      } else if (msg.t === 'market:buy') {
+        const reqId = String(msg.reqId ?? '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 48)
+        if (!reqId) return
+        const result = this.hostMarketBuy(reqId, String(msg.dealerId ?? ''), String(msg.offerId ?? ''), Number(msg.qty))
+        // Keep the host's own economy in step, tell the other guests, and send
+        // the buyer just the result (it deducts the same stock locally). On a
+        // failed sale the buyer also gets the fresh stock before the result.
+        this.onMarket(this.hostMarket!)
+        this.broadcast({ t: 'market', market: this.hostMarket! }, result.ok ? except(from) : undefined)
+        this.send(from, { t: 'market:buy-result', result })
+      } else if (msg.t === 'market:refresh') {
+        const now = Date.now()
+        // Acknowledge straight away so the payer sees the request landed; if the
+        // cooldown is active the fresh rotation follows when it expires.
+        if (now - this.lastHostRefresh < 1500) this.send(from, { t: 'market', market: this.ensureHostMarket() })
+        this.hostRefresh()
+      } else if (msg.t === 'trade') {
+        const wire = sanitizeTradeWire(msg.wire)
+        if (!wire) return
+        const to = typeof msg.to === 'string' ? msg.to : ''
+        if (to === this.selfId) {
+          this.onTrade(guestId, known.name, wire)
+        } else {
+          const conn = this.guests.get(to)
+          if (conn) this.send(conn, { t: 'trade', from: guestId, name: known.name, wire })
+        }
       }
       return
     }
@@ -316,10 +480,21 @@ export class NetSession implements SessionTransport {
       this.selfColor = this.rosterColor(msg.id)
       this.roster = msg.roster
       this.setStatus('connected', `Connected to room ${this.roomCode}.`)
+      const market = sanitizeDealerMarket(msg.market)
+      if (market) this.onMarket(market)
       this.onRoster()
       const settle = this.settleJoin
       this.clearJoinWait()
       settle?.()
+    } else if (msg.t === 'market') {
+      const market = sanitizeDealerMarket(msg.market)
+      if (market) this.onMarket(market)
+    } else if (msg.t === 'market:buy-result') {
+      const result = sanitizeDealerBuyResult(msg.result)
+      if (result) this.onMarketBuyResult(result)
+    } else if (msg.t === 'trade') {
+      if (typeof msg.from === 'string' && msg.from !== this.selfId)
+        this.onTrade(msg.from, cleanName(String(msg.name ?? ''), 'Player'), msg.wire)
     } else if (msg.t === 'roster') {
       this.roster = msg.roster
       this.onRoster()
@@ -408,6 +583,12 @@ export class NetSession implements SessionTransport {
     this.roster = []
     this.roomCode = ''
     this.isHost = false
+    this.hostMarket = null
+    window.clearInterval(this.marketTimer)
+    this.marketTimer = 0
+    window.clearTimeout(this.refreshTimer)
+    this.refreshTimer = 0
+    this.lastHostRefresh = 0
     if (!silent) this.setStatus('offline', 'Left the room.')
     else this.status = 'offline'
   }

@@ -138,6 +138,10 @@ async function start(){
   const remoteView=new RemoteView(view.m,()=>view.people.michelle)
   view.scene.add(remoteView.root)
   view.people.remoteWalkers=remotes.walkers
+  // Passenger seats: resolve a remote driver's car body locally, and which
+  // seats other networked passengers already hold so nobody sits on a lap.
+  game.remoteCar=id=>remotes.peers.get(id)?.vehicle??null
+  game.remoteSeats=id=>remotes.seatsTaken(id)
   // --- networked gunfire ---------------------------------------------------
   // Local shots already emit Combat pulses (from/to/gun). Drain them here,
   // ray-test remote rigs, and address accumulated damage to the victim in
@@ -209,7 +213,7 @@ async function start(){
       if(amt>0)game.combat.injury(game,{x:snap.ox??0,y:snap.oy??0,z:snap.oz??0},amt,amt>=30)
     }
   }
-  session.onRemoteGone=id=>remotes.remove(id)
+  session.onRemoteGone=id=>{remotes.remove(id);game.econ.peerGone(id)}
   const applyDamage=(amt:number,from:{x:number;y:number;z:number})=>{
     if(amt>0)game.combat.injury(game,from,amt,amt>=30)
   }
@@ -230,8 +234,35 @@ async function start(){
   const netUi=new MultiplayerUI(session,controls,()=>hud.paused,(t,s='',l=3)=>game.say(t,s,l),{
     openPage:id=>hud.openPage(id), backToMenu:()=>hud.backToMenu(),
   })
+  // --- shared dealer market + player-to-player trades ------------------------
+  // The economy never talks to a transport directly: these hooks pick the live
+  // authority (public server, P2P host, or this machine when offline).
+  const econ=game.econ
+  const syncMarketMode=()=>econ.syncNetMode(session.marketMode)
+  const uiOnStatus=session.onStatus
+  session.onStatus=(status,message)=>{uiOnStatus(status,message);syncMarketMode()}
+  session.onMarket=market=>{const mode=session.marketMode;if(mode!=='offline')econ.applyNetMarket(market,mode)}
+  session.onMarketUpdate=(dealerId,offers)=>econ.applyNetMarketUpdate(dealerId,offers)
+  session.onMarketBuyResult=result=>econ.handleMarketBuyResult(result)
+  session.onTrade=(fromId,fromName,wire)=>econ.receiveTrade(fromId,fromName,wire)
+  econ.netMarketRequest=()=>session.marketRequest()
+  econ.netMarketBuy=(reqId,dealerId,offerId,qty)=>session.marketBuy(reqId,dealerId,offerId,qty)
+  econ.netMarketRefresh=()=>session.marketRefresh()
+  econ.netTrade=(to,wire)=>session.sendTrade(to,wire)
+  econ.peerLookup=()=>{
+    const h=game.hero
+    let best:{id:string,name:string}|null=null,bestD=3.4
+    for(const peer of remotes.peers.values()){
+      const cur=peer.cur
+      if(!cur||cur.mode!=='foot'||cur.swimming)continue
+      const d=Math.hypot(cur.x-h.x,cur.z-h.z)
+      if(d<bestD){bestD=d;best={id:peer.id,name:peer.name}}
+    }
+    return best
+  }
+  syncMarketMode()
   window.addEventListener('pagehide',()=>session.leave(true))
-  if(import.meta.env.DEV)(window as any).bwNet={session,remotes,ui:netUi}
+  if(import.meta.env.DEV)(window as any).bwNet={session,remotes,ui:netUi,remoteView}
   // Public server from ?server= / saved settings / the VITE_NET_SERVER build
   // flag: connect in the background so the lobby is ready when the panel opens.
   const savedServer=session.configuredServer()
@@ -251,7 +282,7 @@ async function start(){
     drainShots()
     if(session.status==='offline'&&remotes.count)remotes.clear()
     remotes.update()
-    remoteView.update(game,remotes.peers.values(),performance.now())
+    remoteView.update(game,remotes.peers.values(),performance.now(),id=>id===session.selfId?(game.ride??null):(remotes.peers.get(id)?.vehicle??null))
     if((session.status==='hosting'||session.status==='connected')&&remotes.dueToSend())
       session.sendState(captureSnapshot(game,netExtras()))
     // The cabinet fills the screen. Keep the city ticking behind it without

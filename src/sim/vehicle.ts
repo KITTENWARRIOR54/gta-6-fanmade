@@ -451,6 +451,10 @@ const suspension:Record<CarKind,Suspension>={
   ambulance:{pitch:.0065, squat:.0825,dive:.0975,roll:.015,lean:.1764,travel:.136, pitchRate:5,   rollRate:5.4},
 }
 
+/** Suspension stroke for a kind, for kinematic drivers (traffic/police/rivals)
+ * that settle their own wheels without running the full drive() spring. */
+export const suspensionTravel=(kind:CarKind)=>suspension[kind].travel
+
 const wheelProbe={x:0,z:0}
 const wheelHeights=[0,0,0,0]
 const surfaceFit={ride:0,pitch:0,roll:0,high:0}

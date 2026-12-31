@@ -55,6 +55,17 @@ just needs a public `wss://` address players can connect to.
   opening one pre-fills everything; friends just press Join.
 - The address is remembered per browser (localStorage), or baked into
   the site at build time with `VITE_NET_SERVER=wss://… npm run build`.
+- **Shared 60-dealer market:** this server is the stock authority for every
+  connected player. Clients fetch the market on connect, buy through
+  `market:buy` (the server deducts stock so two players cannot claim the
+  same last item, then notifies the others), and pay for a global instant
+  rotation through `market:refresh` (short cooldown, queued so a payer
+  still gets a fresh board). Dealer stock lives in memory next to rooms.
+- **Player trades:** `trade` messages are validated and relayed only
+  between members of the same room (rate-limited, no server-side cash or
+  item simulation).
+- `/health` includes `marketRotation`, `marketDealers` and
+  `marketNextRefreshAt` for the shared board.
 
 ## Notes
 

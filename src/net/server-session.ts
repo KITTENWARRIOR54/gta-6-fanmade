@@ -2,6 +2,10 @@ import { MAX_PLAYERS, sanitizeSnapshot } from './protocol'
 import type { Snapshot } from './protocol'
 import { PUBLIC_CODE, cleanChat, cleanName, defaultName, randomRoomCode, roomCodeOf } from './session'
 import type { NetStatus, PresenceEntry, PublicRoom, RosterEntry, SessionTransport } from './session'
+import { sanitizeDealerBuyResult } from '../sim/drugs'
+import type { DealerBuyResult, DealerMarket, DealerOffer, MarketMode } from '../sim/drugs'
+import { sanitizeTradeWire } from '../sim/trade'
+import type { TradeWire } from '../sim/trade'
 
 /**
  * Persistent public-server transport: one WebSocket to the authoritative
@@ -24,6 +28,10 @@ type ServerMsg =
   | { type: 'presence'; friends: PresenceEntry[] }
   | { type: 'error'; message: string }
   | { type: 'pong' }
+  | { type: 'market'; market: DealerMarket }
+  | { type: 'market-update'; dealerId: string; offers: DealerOffer[] }
+  | { type: 'market-buy-result'; result: DealerBuyResult }
+  | { type: 'trade'; from: string; name: string; wire: unknown }
 
 export function normalizeServerUrl(raw: string): string {
   let url = raw.trim()
@@ -63,6 +71,15 @@ export class ServerSession implements SessionTransport {
   onRemoteGone: (id: string) => void = () => {}
   onDamage: (id: string, amt: number, from: { x: number; y: number; z: number }) => void = () => {}
   onCorrection: (snap: Snapshot) => void = () => {}
+  onMarket: (market: DealerMarket) => void = () => {}
+  onMarketUpdate: (dealerId: string, offers: DealerOffer[]) => void = () => {}
+  onMarketBuyResult: (result: DealerBuyResult) => void = () => {}
+  onTrade: (fromId: string, fromName: string, wire: unknown) => void = () => {}
+
+  /** The public server owns the shared market whenever we are connected to it. */
+  get marketMode(): MarketMode {
+    return this.serverConnected && this.selfId ? 'server' : 'offline'
+  }
 
   private ws: WebSocket | null = null
   private intentionalClose = false
@@ -169,6 +186,7 @@ export class ServerSession implements SessionTransport {
         this.serverConnected = true
         this.setStatus('server', 'Connected to the public server — pick a room below or host your own.')
         this.send({ type: 'rooms' })
+        this.send({ type: 'market:get' })
         if (this.friendNames.length) this.send({ type: 'friends', names: this.friendNames })
         const settle = this.settleConnect
         this.settleConnect = null; this.failConnect = null
@@ -232,6 +250,21 @@ export class ServerSession implements SessionTransport {
         if (snap) this.onCorrection(snap)
         break
       }
+      case 'market':
+        if (msg.market && typeof msg.market === 'object') this.onMarket(msg.market)
+        break
+      case 'market-update':
+        if (typeof msg.dealerId === 'string' && Array.isArray(msg.offers)) this.onMarketUpdate(msg.dealerId, msg.offers)
+        break
+      case 'market-buy-result': {
+        const result = sanitizeDealerBuyResult(msg.result)
+        if (result) this.onMarketBuyResult(result)
+        break
+      }
+      case 'trade':
+        if (typeof msg.from === 'string' && msg.from !== this.selfId)
+          this.onTrade(msg.from, cleanName(String(msg.name ?? ''), 'Player'), msg.wire)
+        break
       case 'left':
         this.clearRemotes()
         this.setStatus('server', 'Back in the server lobby.')
@@ -357,6 +390,26 @@ export class ServerSession implements SessionTransport {
     if (!clean || !this.roomCode) return
     this.onChat(this.selfId, this.selfName, clean)
     this.send({ type: 'chat', text: clean })
+  }
+
+  marketRequest() {
+    if (this.serverConnected) this.send({ type: 'market:get' })
+  }
+
+  marketBuy(reqId: string, dealerId: string, offerId: string, qty: number) {
+    if (this.serverConnected) this.send({ type: 'market:buy', reqId, dealerId, offerId, qty })
+  }
+
+  marketRefresh() {
+    if (this.serverConnected) this.send({ type: 'market:refresh' })
+  }
+
+  sendTrade(to: string, wire: TradeWire): boolean {
+    const clean = sanitizeTradeWire(wire)
+    if (!clean || !this.roomCode || !to || to === this.selfId) return false
+    if (!this.roster.some(r => r.id === to)) return false
+    this.send({ type: 'trade', to, wire: clean })
+    return true
   }
 
   /** Leave the current room, staying connected to the server lobby. */

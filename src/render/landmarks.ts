@@ -208,30 +208,7 @@ export class LandmarksView {
 
     const buildLot = (key: string, fn: (lot: Lot) => void) => { const l = lotOf(key); if (l) fn(l) }
 
-    // ---- Fuel station.
-    buildLot('gas', lot => {
-      const y = lot.y, frontX = lot.x + lot.face * lot.w / 2
-      const shopX = lot.x - lot.face * 3
-      solid.box(shopX, y + 2.6, lot.z, lot.w - 6, 5.2, lot.d - 2, 0xd8d2c2)
-      solid.box(shopX, y + 5.35, lot.z, lot.w - 4.6, .3, lot.d - .6, 0x0e5a4e)
-      const yaw = lot.face === 1 ? PI / 2 : -PI / 2
-      const shopFront = shopX + lot.face * (lot.w - 6) / 2
-      panel(glass, shopFront + lot.face * .06, y + 1.55, lot.z, yaw, lot.d * .82, 2.9, [0, 0, 1, 1], 0x27383f)
-      panel(signs, shopFront + lot.face * .08, y + 4.45, lot.z, yaw, lot.d * .82, 1.35, signCell(0))
-      const canX = frontX + lot.face * 2.4
-      steel.box(canX, y + 4.62, lot.z, 5.4, .34, lot.d * .74, 0xe8e2d8)
-      steel.box(canX + lot.face * 2.72, y + 4.5, lot.z, .16, .6, lot.d * .74, 0xf2a13a)
-      for (const dz of [-lot.d * .28, 0, lot.d * .28]) {
-        solid.box(canX, y + .72, lot.z + dz, 1.1, 1.44, .55, 0xc22e24)
-        solid.box(canX + lot.face * .4, y + 1.05, lot.z + dz, .3, .5, .4, 0x27383f)
-        for (const cx of [lot.face * 4.6, lot.face * .6])
-          steel.box(shopFront + cx, y + 2.25, lot.z + dz, .3, 4.5, .3, 0x8a9498)
-      }
-      const totemX = frontX + lot.face * 4.9, totemZ = lot.z - lot.d * .44
-      steel.box(totemX, y + 1.7, totemZ, .22, 3.4, .22, 0x39464e)
-      panel(signs, totemX, y + 2.9, totemZ, yaw, 1.7, .85, signCell(0))
-      panel(signs, totemX, y + 2.9, totemZ, yaw + PI, 1.7, .85, signCell(0))
-    })
+    // ---- Fuel stations are built from their reserved lots by render/pois.ts.
 
     // ---- Hospital.
     buildLot('hospital', lot => {

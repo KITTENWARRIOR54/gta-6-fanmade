@@ -100,6 +100,9 @@ export class Traffic {
       }
     }
     streetFleet(city,this.autos)
+    // streetFleet swaps bodies after the poses were seated, so long-wheelbase
+    // substitutions can carry the old model's wheel contact; re-seat them.
+    for(const c of this.autos)if(c.role==='parked')parkWheels(c,city)
     const street = city.roads.nearest(START).road
     this.create(lanePose(street,true,street.b.z-91,PARK),'suv','parked',0x263642)
     this.addDriver(street,false,36,'suv',0xf7f2e9)
@@ -265,7 +268,7 @@ export class Traffic {
       this.removeDriver(c)
       this.waiting.delete(c.id)
       resetCar(c,pose)
-      c.y=this.city.ground(c)
+      parkWheels(c,this.city)
       c.lastHit=c.throttle=0
       if(driving&&lane){
         c.role='traffic'
@@ -297,6 +300,18 @@ export class Traffic {
       if(c.remote||c.service||c.wreckedAt!==undefined||c.ignition!==undefined)continue
       if (stopped && abs(c.speed)>4) continue
       // A person coming from either end of a stretch can still reach its doors.
+      const d = dist(c,p)-overhang(c)
+      if (d<r) {r=d;auto=c}
+    }
+    return auto
+  }
+  /** Nearest car belonging to another player, for climbing into a passenger
+   * seat. Unlike closest() this only looks at networked cars; the caller
+   * decides whether the car is slow enough to board. */
+  closestRemote(p: Point,r: number) {
+    let auto: Vehicle | null = null
+    for (const c of this.autos) {
+      if(!c.remote||c.wreckedAt!==undefined)continue
       const d = dist(c,p)-overhang(c)
       if (d<r) {r=d;auto=c}
     }

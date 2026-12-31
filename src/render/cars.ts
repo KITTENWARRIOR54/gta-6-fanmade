@@ -337,6 +337,8 @@ export class Cars {
   private skyline=new Map<CarKind,T.InstancedMesh>()
   private batches:T.InstancedMesh[]=[]
   private matrix=new T.Matrix4()
+  private tilt=new T.Matrix4()
+  private lean=new T.Matrix4()
   constructor(readonly m:Materials) {
     this.library=new CarLibrary(m)
     this.root.add(this.wrecks.root)
@@ -474,7 +476,15 @@ export class Cars {
         const i=mesh.count++
         const lamps=c.role==='parked'||c.role==='loose'?0:max(night,g.rain*.57)
         mesh.geometry.getAttribute('trafficLights').setXY(i,lamps*2.78,c.brake?5.2:lamps*1.68)
-        this.matrix.makeRotationY(-c.h).setPosition(c.x,c.y,c.z)
+        // Far-instanced bodies ride the same grade and cornering roll as the
+        // detailed ones. Without the tilt a distant car stayed dead level over
+        // a hill or crest, hanging its nose or tail in the air — which is
+        // most of the traffic on phones, where only cars within a few metres
+        // get the detailed mesh.
+        this.matrix.makeRotationY(-c.h)
+          .multiply(this.tilt.makeRotationX(-c.pitch))
+          .multiply(this.lean.makeRotationZ(-c.roll))
+          .setPosition(c.x,c.y,c.z)
         mesh.setMatrixAt(i,this.matrix)
         mesh.setColorAt(i,rgb(c.color))
       }

@@ -3,7 +3,7 @@ import type { Point } from '../core/math'
 import { LANE, pathPoint, remainingRoute, signal } from '../world/roads'
 import type { Junction } from '../world/roads'
 import type { City } from '../world/city'
-import { rackTravel, resolveWorld, setSpeed, settleWheels, updateMotor, wheelGround } from './vehicle'
+import { rackTravel, resolveWorld, setSpeed, settleWheels, suspensionTravel, updateMotor, wheelGround } from './vehicle'
 import type { BreakPost, Vehicle } from './vehicle'
 
 // Path points are copied junction coordinates, so an exact key recovers the
@@ -172,10 +172,16 @@ export class Pilot {
     c.slip=clamp((abs(c.yawRate*speed)-16)*.062)
     setSpeed(c,speed,damp(c.sideSpeed,-c.yawRate*speed*.056,8,dt))
     c.x+=c.vx*dt;c.z+=c.vz*dt
-    c.y=damp(c.y,terrain.ride,12,dt)
     c.wheel+=c.speed*dt/c.model.radius
     resolveWorld(c,city,opts.breakPost)
-    settleWheels(c,.07,dt)
+    // Re-sample the street after moving and settle the body the same way
+    // drive() does. Sampling only before the move and damping slowly left
+    // chase cars and rivals hanging above crests on the hills while they
+    // drove (and the old fixed 7 cm wheel travel could not droop far enough
+    // to keep the tyres on a grade).
+    const after=wheelGround(c,city)
+    c.y=damp(c.y,after.ride,30,dt)
+    settleWheels(c,suspensionTravel(c.kind),dt)
     updateMotor(c,dt)
     this.speedLimit=target
   }

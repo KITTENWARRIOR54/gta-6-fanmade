@@ -72,6 +72,8 @@ export const layouts = {
   speedSigns: [] as SignPost[],
   shelters: [] as { x: number; z: number; yaw: number }[],
   parkingCars: [] as { x: number; z: number; h: number }[],
+  /** Open parking parcel: doubles as the Amazon depot yard. */
+  parkingLot: null as { x: number; z: number; w: number; d: number; face: number; y: number } | null,
 }
 
 function solidBox(city: City, x: number, z: number, w: number, d: number, top: number, type: Solid['type'] = 'wall', bottom?: number) {
@@ -84,18 +86,9 @@ export function installLandmarks(city: City) {
   layouts.parkingCars.length = 0
   const groundAt = (x: number, z: number) => terrainHeight(x, z) + CURB
 
-  // Fuel station on its reserved Canyon District lot.
-  const gas = lotOf('gas')
-  if (gas) {
-    const frontX = gas.x + gas.face * gas.w / 2
-    solidBox(city, gas.x - gas.face * 3, gas.z, gas.w - 6, gas.d - 2, gas.y + 5.2)
-    for (const dz of [-gas.d * .28, 0, gas.d * .28]) {
-      solidBox(city, frontX + gas.face * 2.4, gas.z + dz, 1.1, 1.4, gas.y + 1.5, 'prop')
-      solidBox(city, frontX + gas.face * 4.6, gas.z + dz, .3, .3, gas.y + 4.6, 'bollard')
-    }
-    solidBox(city, frontX + gas.face * 4.6, gas.z - gas.d * .28, .3, .3, gas.y + 4.6, 'bollard')
-    solidBox(city, frontX + gas.face * 4.6, gas.z + gas.d * .28, .3, .3, gas.y + 4.6, 'bollard')
-  }
+  // Fuel stations, homes, gun stores and job storefronts live on their own
+  // reserved parcels installed by world/pois.ts.
+
   // Hospital: ward block, entrance canopy on posts, helipad cross implied.
   const hosp = lotOf('hospital')
   if (hosp) {
@@ -132,6 +125,7 @@ export function installLandmarks(city: City) {
   // Open parking lot: stall poses for the traffic spawner, painted in render.
   const park = lotOf('parking')
   if (park) {
+    layouts.parkingLot = { x: park.x, z: park.z, w: park.w, d: park.d, face: park.face, y: park.y }
     for (const dz of [-park.d * .27, park.d * .27]) for (let i = 0; i < 8; i++) {
       const x = park.x - park.w * .38 + i * (park.w * .76 / 7)
       layouts.parkingCars.push({ x, z: park.z + dz, h: dz < 0 ? 0 : Math.PI })

@@ -10,8 +10,9 @@ import {installPosts,postFloor} from './pearl'
 import {shoreSign,tideGates} from './high-tide'
 import {installCourt,court} from './court'
 import {installMarlin} from './marlin'
-import {installDealership} from './dealership'
-import {installGasStations} from './gasstations'
+import {dealership as showroom, installDealership} from './dealership'
+import {installDepot} from './gasstations'
+import {POI_LOTS, installPois} from './pois'
 import {stops} from './sunline'
 import {installPier,onPier,pierY} from './pier'
 import { installMarket } from './sunstop'
@@ -57,6 +58,7 @@ export interface Block extends Rect {
 }
 export const CURB = .155
 export {SEA}
+const poiLots = new Map(POI_LOTS.map(p => [`${p.i},${p.j},${p.face},${p.k}`, p.key]))
 export const BEACHPATH = -27
 // Parks double as the diagonal boulevards' green blocks: [0,8] [1,7] [2,6]
 // [3,5] carry the Lantern Diagonal, [8,1] [7,2] [6,3] the Furnace Diagonal and
@@ -119,11 +121,12 @@ export class City {
     installShops(this)
     installMarlin(this)
     installDealership(this)
-    installGasStations(this)
     installPier(this)
     this.indexBuildings()
     installFootbridge(this)
     installLandmarks(this)
+    installPois(this)
+    installDepot(this)
     this.furniture = new StreetFurniture(this)
     installCourt(this)
     installYard(this)
@@ -189,6 +192,10 @@ export class City {
   }
   private makeBlock(i: number,j: number) {
     const rng = new Random(19 + i * 93 + j * 211)
+    // The walk-in Vantage showroom stands on a cleared corner of its block:
+    // no generated building or street tree may grow through the glass floor.
+    const sz=showroom.zone
+    const inShowroom=(x:number,z:number,w=0,d=0)=>abs(x-sz.x)<(w+sz.w)/2+.6&&abs(z-sz.z)<(d+sz.d)/2+.6
     const left = AVES[i] + HALF, right = AVES[i+1] - HALF
     const top = STS[j] + HALF, bottom = STS[j+1] - HALF
     const style = blockStyle(i, j)
@@ -202,7 +209,8 @@ export class City {
       for (let k = 0; k < n; k++) {
         const treeZ = mix(top,bottom,(k+.5)/n) + rng.range(-1.1, 1.1)
         const kind = rng.chance(style === 'villa' ? .66 : style === 'brick' ? .7 : style === 'tower' ? .45 : .08) ? 'canopy' : 'palm'
-        this.tree(front - face * rng.range(1.15, 1.85), treeZ, rng, kind)
+        const tx = front - face * rng.range(1.15, 1.85)
+        if (!inShowroom(tx, treeZ, 2, 2)) this.tree(tx, treeZ, rng, kind)
       }
       if (park) {
         for (let k = 0; k < 10; k++) {
@@ -252,6 +260,11 @@ export class City {
         if(i===2&&j===7&&face===1&&k===2){reserveLot('dealership',b);continue}
         if(i===7&&j===6&&face===-1&&k===0){reserveLot('construction',b);continue}
         if(i===5&&j===6&&face===1&&k===0){reserveLot('parking',b);continue}
+        // Economy POIs (fuel, homes, gun stores, job storefronts) keep their
+        // reserved parcels on real lots with real street frontage.
+        const poiKey=poiLots.get(`${i},${j},${face},${k}`)
+        if(poiKey){reserveLot(poiKey,b);continue}
+        if (inShowroom(b.x, b.z, b.w, b.d)) continue
         block.buildings.push(b)
         this.buildings.push(b)
         // The hotel lot is identified by place, never by its running id.

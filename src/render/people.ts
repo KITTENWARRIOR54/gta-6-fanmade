@@ -15,6 +15,7 @@ import {aimHornHand,clearHornHand} from './horn-hand'
 import type {Hand} from './hands'
 import type {JointSkin} from './joint-skin'
 import {arm,leg,shirtFit,upperBody} from './wardrobe'
+import {passengerPose} from './passenger-pose'
 import {Fabric} from './fabric'
 import type {Outfit} from '../sim/outfit'
 import {MichelleActor} from './michelle'
@@ -319,7 +320,7 @@ export class PlayerMesh extends AthleteMesh {
     if(this.body.visible)this.fit()
   }
   private pose(g:Game,cheap:boolean){
-    const h=g.hero, c=g.garage.preview??g.ride
+    const h=g.hero, c=g.garage.preview??g.ride??g.passenger?.car
     this.root.visible=true
     for(const q of this.limbs)q.foot.rotation.set(0,0,0)
     this.head.position.x=neckJoint.x
@@ -329,6 +330,20 @@ export class PlayerMesh extends AthleteMesh {
     this.body.visible=!this.seated.out.visible
     this.portrait.geometry=cheap?this.compactHead:this.fullHead
     if(c){
+      const riding=g.passenger&&!g.ride&&!g.garage.preview?g.passenger:null
+      if(riding){
+        // Riding along in a networked car: the same cabin-space passenger
+        // solver every remote client runs, so the host's view and ours agree.
+        this.seated.out.visible=false
+        this.body.visible=true
+        this.gunArm=1
+        reach.weight=0;reach.on=null
+        clearHornHand()
+        this.helmCar=null
+        resetSteering()
+        passengerPose(this,c,riding.seat,g.time,.37)
+        return
+      }
       const seat=accessLayout(c.kind)
       cabinFrame(this.root,c)
       const at=seatAnchor(c.kind,seat,undefined,anchor)

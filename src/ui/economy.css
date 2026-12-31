@@ -1,5 +1,6 @@
-/* Phone, pockets and economy shop dialogs. Dark glass panels over the
-   paused street, big tap targets, system sans for readability. */
+/* Phone, pockets, dealer counters, home kitchen/laptop, trunk, trade dialog and
+   economy shop dialogs. Dark glass panels over the paused street, big tap
+   targets, system sans for readability. */
 .ecoPanel{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;pointer-events:none}
 .ecoPanel[hidden]{display:none}
 .ecoCard{pointer-events:auto;width:min(430px,94vw);max-height:88dvh;overflow:auto;border-radius:22px;
@@ -7,17 +8,20 @@
   box-shadow:0 24px 70px #000c;color:#f2f5f7;padding:14px 16px 18px;font-family:"Archivo Variable",Arial,sans-serif}
 .ecoCard h2{margin:2px 0 2px;font-size:1.15rem}
 .ecoCard .sub{color:#9fb4c0;font-size:.8rem;margin-bottom:10px}
-.ecoRow{display:flex;align-items:center;gap:8px;padding:8px 2px;border-top:1px solid #ffffff14}
-.ecoRow .grow{flex:1}
+.ecoHeadRight{display:flex;gap:8px;align-items:center}
+.ecoRow{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 2px;border-top:1px solid #ffffff14}
+.ecoRow .grow{flex:1 1 150px;min-width:0}
 .ecoRow .nm{font-weight:700;font-size:.92rem}
-.ecoRow .dt{color:#9fb4c0;font-size:.76rem}
+.ecoRow .dt{color:#9fb4c0;font-size:.76rem;line-height:1.35}
 .ecoBtn{pointer-events:auto;cursor:pointer;border:1px solid #ffffff38;background:#1b2836;color:#eaf4ff;
   border-radius:10px;padding:8px 12px;font:700 .82rem "Archivo Variable",Arial,sans-serif;min-height:40px}
 .ecoBtn:hover{border-color:#ffb35c;color:#ffd9a8}
 .ecoBtn:disabled{opacity:.38;cursor:default}
+.ecoBtn.sm{min-height:32px;padding:5px 10px;font-size:.74rem;border-radius:9px}
 .ecoBtn.hot{background:#7a2d20;border-color:#ff9a7a;color:#ffe4d8}
 .ecoBtn.good{background:#17523f;border-color:#5fe0b0;color:#d8ffe9}
 .ecoBtn.ghost{background:transparent}
+.ecoBtns{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;align-items:center}
 .ecoGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:8px}
 .ecoApp{pointer-events:auto;cursor:pointer;border:1px solid #ffffff26;background:#141d29;border-radius:16px;
   padding:14px 6px 10px;text-align:center;color:#eaf4ff;font:700 .8rem "Archivo Variable",Arial,sans-serif;min-height:76px}
@@ -27,21 +31,138 @@
 .ecoCash{font:italic 800 1.2rem "Barlow Condensed",Arial,sans-serif;color:#ffd76b}
 .ecoInput{pointer-events:auto;width:100%;box-sizing:border-box;background:#0a1424;border:1px solid #ffffff30;
   border-radius:10px;color:#fff9ec;padding:10px 12px;font:600 .9rem "Archivo Variable",Arial,sans-serif}
+select.ecoInput{appearance:none;-webkit-appearance:none;cursor:pointer;background-image:linear-gradient(45deg,transparent 50%,#9fb4c0 50%),linear-gradient(135deg,#9fb4c0 50%,transparent 50%);background-position:calc(100% - 16px) 50%,calc(100% - 11px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:28px}
+select.ecoInput option{background:#0a1424;color:#fff9ec}
 .ecoSect{margin:12px 0 4px;font-size:.72rem;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:#8fd8ff}
 .ecoNote{color:#9fb4c0;font-size:.8rem;line-height:1.45;margin:8px 0}
-#pocketsPanel .ecoCard{width:min(460px,94vw)}
+.ecoNote b{color:#f2f5f7}
+.ecoHint{margin-top:6px}
+#pocketsPanel .ecoCard{width:min(560px,95vw)}
 #shopDialog .ecoCard{width:min(560px,96vw)}
-#phonePanel .ecoCard{width:min(390px,94vw);border-radius:30px;border-width:2px}
+#shopDialog .ecoCard.ecoCardWide{width:min(660px,96vw)}
+#phonePanel .ecoCard{width:min(400px,94vw);border-radius:30px;border-width:2px}
 .ecoBadge{display:inline-block;background:#d8423a;color:#fff;border-radius:99px;padding:0 7px;font-size:.66rem;font-weight:800;margin-left:5px;vertical-align:2px}
+.cash{color:#ffd76b}
+.ecoLive b{color:#ffd76b}
+.ecoOfferNote{color:#ffd9a8}
 /* drug overlays: soft-focus edges + red eye outlines (high), purple sway tint (lean) */
 #drugFx{position:fixed;inset:0;z-index:25;pointer-events:none;overflow:hidden}
 #drugFx[hidden]{display:none}
-#drugFx .eyes{position:absolute;inset:0;opacity:0;transition:opacity .6s}
+#drugFx .eyes{position:absolute;left:50%;top:17%;width:min(340px,52vw);height:auto;aspect-ratio:2/1;
+  transform:translateX(-50%);opacity:0;transition:opacity .6s;filter:drop-shadow(0 0 10px #ff2a3c88)}
 #drugFx.high .eyes{opacity:1}
 #drugFx .tint{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 42%,transparent 42%,rgba(90,10,40,.5) 100%);opacity:0;transition:opacity .6s}
 #drugFx.drunk .tint{opacity:1;background:radial-gradient(ellipse at 50% 42%,transparent 38%,rgba(84,36,140,.62) 100%)}
+#smokeHud{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:58;pointer-events:none;
+  font-family:"Archivo Variable",system-ui,sans-serif;color:#fff8ec;min-width:min(340px,88vw)}
+#smokeHud[hidden]{display:none}
+#smokeHud .smokeCard{background:rgba(10,18,24,.82);border:1px solid #ffb35c66;border-radius:16px;padding:10px 14px;
+  box-shadow:0 8px 24px #0008;backdrop-filter:blur(6px)}
+#smokeHud .smokeHead{display:flex;justify-content:space-between;gap:10px;align-items:baseline;font-size:.82rem}
+#smokeHud .smokeHead b{font-weight:800;color:#ffd9a8;letter-spacing:.02em}
+#smokeHud .smokeHead span{color:#8fd8ff;font-weight:700;font-size:.72rem}
+#smokeHud .smokeMeter{height:7px;border-radius:99px;background:#ffffff24;margin:7px 0 6px;overflow:hidden}
+#smokeHud .smokeMeter i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#ffb35c,#ff6a5c,#d8423a);transition:width .25s}
+#smokeHud .smokeMeta{display:flex;justify-content:space-between;gap:8px;font-size:.7rem;color:#cfe0ea;font-weight:600}
+#smokeHud .smokeMeta b{color:#fff}
 #fuelRow{display:flex;align-items:center;gap:.4em;margin-top:.3em;font-size:.66em;font-weight:800;letter-spacing:.14em}
 #fuelBar{flex:1;height:.42em;border-radius:99px;background:#ffffff26;overflow:hidden}
 #fuelBar i{display:block;height:100%;background:linear-gradient(90deg,#8fd8ff,#5fe0b0);transform-origin:0 0}
 #fuelBar.low i{background:linear-gradient(90deg,#ff9a5c,#ff5a4a)}
 #phoneBtn,#pocketBtn{font-size:.8em}
+
+/* ---- strain thumbnails, tags, editors ------------------------------------- */
+.ecoStrainThumb{width:48px;height:48px;flex:0 0 48px;border-radius:12px;object-fit:cover;background:#0b1420;
+  border:1px solid #ffffff26;box-shadow:0 3px 10px #0007}
+.ecoStrainRow{align-items:flex-start}
+.ecoKindIco{width:48px;height:48px;flex:0 0 48px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+  background:#13202e;border:1px solid #ffffff22;color:#ffd76b;font-size:1.35rem}
+.ecoTag{display:inline-block;font-size:.62rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;
+  border-radius:99px;padding:2px 7px;vertical-align:2px;margin-left:4px;background:#ffffff18;color:#dbe7f0;border:1px solid #ffffff22}
+.ecoTag.sat{background:#2c5a2b66;border-color:#6bcf6377;color:#b7f0b1}
+.ecoTag.ind{background:#4b2f7a66;border-color:#9a7cf077;color:#dccbff}
+.ecoTag.hyb{background:#7a5a1f66;border-color:#e3b34b77;color:#ffe2a8}
+.ecoTag.done{background:#17523f;border-color:#5fe0b0;color:#d8ffe9}
+.ecoEditor{margin:2px 0 8px;padding:10px 12px;border:1px solid #8fd8ff3d;border-radius:14px;background:#0c1622cc}
+.ecoSubHead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.ecoFormRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+.ecoFormRow .ecoInput{flex:1 1 120px;width:auto;min-width:0}
+.ecoFormRow .ecoQtyInput{flex:0 0 78px;width:78px}
+.ecoFormRow .ecoPriceInput{flex:0 0 112px;width:112px}
+.ecoUnitGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px;margin-top:8px}
+.ecoUnitGrid .ecoBtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:48px;padding:5px 4px}
+.ecoUnitGrid .ecoBtn small{font-weight:600;font-size:.64rem;opacity:.78}
+.ecoListingRow{background:#8fd8ff12;border:1px solid #8fd8ff33;border-radius:12px;padding:8px 10px;margin-bottom:6px}
+.ecoCarryRow{background:#ffb35c14;border:1px solid #ffb35c44;border-radius:12px;padding:8px 10px}
+.ecoCarryIco{color:#ffd76b;font-size:1.3rem;line-height:1}
+
+/* ---- dealer counters ------------------------------------------------------- */
+.ecoDealHead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  padding:8px 10px;border:1px solid #ffffff1f;border-radius:12px;background:#ffffff08;margin:6px 0 4px}
+.ecoDealHead .dt{color:#9fb4c0;font-size:.76rem}
+.ecoDealHead .dt span{color:#ffd76b;font-weight:700}
+.ecoOfferRow{align-items:flex-start}
+.ecoBuyBox{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;flex-shrink:0}
+.ecoStepper{display:flex;align-items:center;gap:2px}
+.ecoStepper .ecoBtn{min-width:32px;padding:4px 8px}
+.ecoQty{min-width:22px;text-align:center;font-weight:800;font-size:.9rem}
+.ecoLow{color:#ffb35c;font-weight:700}
+.ecoDealerRow{align-items:center}
+.ecoDealerBadge{width:34px;height:34px;flex:0 0 34px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-weight:800;font-size:.9rem;color:#ffe2a8;background:linear-gradient(160deg,#2a3b50,#141d29);border:1px solid #ffffff30}
+.ecoDist{color:#8fd8ff;font-weight:700;font-size:.7rem;margin-left:4px}
+.ecoStockLine{color:#b9cad6}
+
+/* ---- home hub: kitchen, laptop, safe --------------------------------------- */
+.ecoTabs{display:flex;gap:6px;margin:8px 0}
+.ecoTab{flex:1;pointer-events:auto;cursor:pointer;border:1px solid #ffffff26;background:#111b27;color:#c9d8e3;
+  border-radius:12px;padding:7px 6px;font:700 .8rem "Archivo Variable",Arial,sans-serif;text-align:center}
+.ecoTab small{display:block;font-weight:600;font-size:.64rem;color:#8399a8;margin-top:2px}
+.ecoTab.on{border-color:#ffb35c;color:#ffe2a8;background:#2a2114}
+.ecoTab.on small{color:#e8c89e}
+.ecoSubCard{margin:10px 0;padding:10px 12px;border:1px solid #ffffff1f;border-radius:14px;background:#ffffff08}
+.ecoSubCard .nm{font-weight:700;font-size:.92rem}
+.ecoSubCard .dt{color:#9fb4c0;font-size:.76rem;line-height:1.4;margin-top:2px}
+.ecoSubCard .ecoNote{margin:6px 0 0}
+.ecoLaptop{background:linear-gradient(180deg,#0d1c28,#0a1219);border-color:#8fd8ff44}
+.ecoActiveOrder{margin-top:8px;padding:10px;border:1px solid #5fe0b066;border-radius:12px;background:#17523f22}
+.ecoActiveOrder .nm{color:#9fe9cd}
+.ecoActiveOrder .ecoBtns{justify-content:flex-start;margin-top:8px}
+.ecoBigCd{font:italic 800 1.45rem "Barlow Condensed",Arial,sans-serif;color:#ffd76b;min-width:64px;text-align:right}
+.ecoSteps{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+.ecoStep{font-size:.68rem;font-weight:700;padding:4px 8px;border-radius:99px;border:1px solid #ffffff24;color:#8fa3b0}
+.ecoStep.on{border-color:#ffb35c;color:#ffd9a8;background:#ffb35c1c}
+.ecoStep.done{border-color:#5fe0b066;color:#9fe9cd;background:#5fe0b014}
+.ecoProgress{height:8px;border-radius:99px;background:#ffffff1f;overflow:hidden;margin:8px 0}
+.ecoProgress i{display:block;height:100%;width:100%;transform-origin:0 0;transform:scaleX(0);
+  background:linear-gradient(90deg,#ffb35c,#ffd76b)}
+.ecoStats{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.ecoStats span{background:#ffffff0d;border:1px solid #ffffff14;border-radius:10px;padding:5px 9px;font-size:.74rem;color:#9fb4c0}
+.ecoStats b{color:#f2f5f7;margin-left:3px}
+
+/* ---- trade inbox + carried pound strip ------------------------------------- */
+#tradeInbox{position:fixed;left:12px;bottom:12px;z-index:29;width:min(360px,92vw);pointer-events:auto;
+  background:linear-gradient(165deg,#10151cf2,#0a0e14f7);border:1px solid #ffb35c55;border-radius:16px;
+  box-shadow:0 16px 44px #000b;color:#f2f5f7;padding:10px 12px;font-family:"Archivo Variable",Arial,sans-serif}
+#tradeInbox[hidden]{display:none}
+.ecoInboxTitle{font-size:.68rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#ffb35c;margin-bottom:4px}
+.ecoInboxRow{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid #ffffff14;font-size:.82rem;line-height:1.35}
+.ecoInboxRow .grow{flex:1;min-width:0}
+.ecoInboxRow small{display:block;color:#9fb4c0;font-size:.7rem;margin-top:1px}
+.ecoInboxRow.awaiting{color:#ffe2a8}
+.ecoInboxRow .ecoBtn{flex-shrink:0}
+#carryStrip{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:27;display:flex;align-items:center;gap:10px;
+  width:max-content;max-width:min(460px,94vw);background:linear-gradient(165deg,#151b22ee,#0b0f14f2);
+  border:1px solid #ffb35c66;border-radius:16px;box-shadow:0 14px 38px #000b;color:#f2f5f7;
+  padding:8px 12px;font-family:"Archivo Variable",Arial,sans-serif;pointer-events:auto}
+#carryStrip[hidden]{display:none}
+#carryStrip .grow{flex:1;min-width:0}
+#carryStrip b{display:block;font-size:.88rem}
+#carryStrip small{display:block;color:#c9b18f;font-size:.7rem;line-height:1.3}
+.ecoCarryStripIco{color:#ffd76b;font-size:1.3rem}
+@media (max-width:520px){
+  .ecoCard{padding:12px 12px 16px}
+  .ecoBuyBox{width:100%;justify-content:space-between}
+  .ecoBuyBox .ecoBtn.good{flex:1}
+  #carryStrip{bottom:10px;padding:6px 10px;gap:8px}
+}
