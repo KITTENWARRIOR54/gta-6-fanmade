@@ -1,0 +1,47 @@
+/* Phone, pockets and economy shop dialogs. Dark glass panels over the
+   paused street, big tap targets, system sans for readability. */
+.ecoPanel{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.ecoPanel[hidden]{display:none}
+.ecoCard{pointer-events:auto;width:min(430px,94vw);max-height:88dvh;overflow:auto;border-radius:22px;
+  background:linear-gradient(165deg,#10151ced,#0a0e14f2);border:1px solid #ffffff2c;
+  box-shadow:0 24px 70px #000c;color:#f2f5f7;padding:14px 16px 18px;font-family:"Archivo Variable",Arial,sans-serif}
+.ecoCard h2{margin:2px 0 2px;font-size:1.15rem}
+.ecoCard .sub{color:#9fb4c0;font-size:.8rem;margin-bottom:10px}
+.ecoRow{display:flex;align-items:center;gap:8px;padding:8px 2px;border-top:1px solid #ffffff14}
+.ecoRow .grow{flex:1}
+.ecoRow .nm{font-weight:700;font-size:.92rem}
+.ecoRow .dt{color:#9fb4c0;font-size:.76rem}
+.ecoBtn{pointer-events:auto;cursor:pointer;border:1px solid #ffffff38;background:#1b2836;color:#eaf4ff;
+  border-radius:10px;padding:8px 12px;font:700 .82rem "Archivo Variable",Arial,sans-serif;min-height:40px}
+.ecoBtn:hover{border-color:#ffb35c;color:#ffd9a8}
+.ecoBtn:disabled{opacity:.38;cursor:default}
+.ecoBtn.hot{background:#7a2d20;border-color:#ff9a7a;color:#ffe4d8}
+.ecoBtn.good{background:#17523f;border-color:#5fe0b0;color:#d8ffe9}
+.ecoBtn.ghost{background:transparent}
+.ecoGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:8px}
+.ecoApp{pointer-events:auto;cursor:pointer;border:1px solid #ffffff26;background:#141d29;border-radius:16px;
+  padding:14px 6px 10px;text-align:center;color:#eaf4ff;font:700 .8rem "Archivo Variable",Arial,sans-serif;min-height:76px}
+.ecoApp:hover{border-color:#ffb35c}
+.ecoApp .ic{font-size:1.5rem;display:block;margin-bottom:5px}
+.ecoBar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.ecoCash{font:italic 800 1.2rem "Barlow Condensed",Arial,sans-serif;color:#ffd76b}
+.ecoInput{pointer-events:auto;width:100%;box-sizing:border-box;background:#0a1424;border:1px solid #ffffff30;
+  border-radius:10px;color:#fff9ec;padding:10px 12px;font:600 .9rem "Archivo Variable",Arial,sans-serif}
+.ecoSect{margin:12px 0 4px;font-size:.72rem;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:#8fd8ff}
+.ecoNote{color:#9fb4c0;font-size:.8rem;line-height:1.45;margin:8px 0}
+#pocketsPanel .ecoCard{width:min(460px,94vw)}
+#shopDialog .ecoCard{width:min(560px,96vw)}
+#phonePanel .ecoCard{width:min(390px,94vw);border-radius:30px;border-width:2px}
+.ecoBadge{display:inline-block;background:#d8423a;color:#fff;border-radius:99px;padding:0 7px;font-size:.66rem;font-weight:800;margin-left:5px;vertical-align:2px}
+/* drug overlays: soft-focus edges + red eye outlines (high), purple sway tint (lean) */
+#drugFx{position:fixed;inset:0;z-index:25;pointer-events:none;overflow:hidden}
+#drugFx[hidden]{display:none}
+#drugFx .eyes{position:absolute;inset:0;opacity:0;transition:opacity .6s}
+#drugFx.high .eyes{opacity:1}
+#drugFx .tint{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 42%,transparent 42%,rgba(90,10,40,.5) 100%);opacity:0;transition:opacity .6s}
+#drugFx.drunk .tint{opacity:1;background:radial-gradient(ellipse at 50% 42%,transparent 38%,rgba(84,36,140,.62) 100%)}
+#fuelRow{display:flex;align-items:center;gap:.4em;margin-top:.3em;font-size:.66em;font-weight:800;letter-spacing:.14em}
+#fuelBar{flex:1;height:.42em;border-radius:99px;background:#ffffff26;overflow:hidden}
+#fuelBar i{display:block;height:100%;background:linear-gradient(90deg,#8fd8ff,#5fe0b0);transform-origin:0 0}
+#fuelBar.low i{background:linear-gradient(90deg,#ff9a5c,#ff5a4a)}
+#phoneBtn,#pocketBtn{font-size:.8em}

@@ -1,0 +1,147 @@
+================================================================================
+MASTER PROMPT — photorealistic male base character (Blender sculpt / AI sculpt)
+Paste this whole block wherever you generate or sculpt the character.
+================================================================================
+
+PHOTOREALISTIC MALE BASE CHARACTER, FULL BODY, FRONT T-POSE-A-STANCE,
+grey clay sculptor's base mesh evolving into a realistic dressed man,
+standing straight, arms relaxed 15 degrees from the torso, palms facing
+the thighs, feet shoulder-width apart, toes in white minimalist sneakers.
+
+PROPORTIONS & SILHOUETTE:
+Exactly 7.5 heads tall, 178 cm. Head 24 cm (chin to crown), neck 10 cm.
+Broad shoulders tapering to a narrow athletic waist, V-taper latissimus
+dorsi wings, inverted-triangle torso silhouette. Long quadriceps,
+slim calves, lean athletic-but-natural build, no bodybuilder bulk,
+no doll-like capsule proportions, no bobblehead.
+
+ANATOMY — FULLY CONNECTED, ONE CONTINUOUS BODY (critical):
+Every body part must grow out of the previous one with smooth blended
+transitions — absolutely NO floating, detached, intersecting-as-separate-
+objects limbs, NO visible seams, gaps, capsule joints or mannequin ball
+joints. Deltoid caps flow seamlessly from the trapezius slope into the
+upper arms with filled armpits. Trapezius muscle sheet runs continuously
+from the back of the skull, down the neck, across the shoulders to the
+deltoid peaks. Visible clavicles running from sternum to shoulders.
+Sternocleidomastoid neck cords rising from the sternum to behind the
+ears. Pectoralis major with a real centre groove, lower edge curving
+into the deltoid, hints of serratus anterior fingers at the ribs.
+Rectus abdominis with subtle vertical divisions. Latissimus dorsi
+sheets sweeping from spine to humerus. Hips blend through the gluteal
+fold into the thighs with no step or valve-like seam. Patella (kneecap)
+volumes, calf with two distinct gastrocnemius heads separating into the
+Achilles tendon, medial and lateral malleoli ankle bones, shoe collar
+blending into the ankle.
+
+BUILT MUSCLE DETAIL:
+Deltoids with front/middle/rear heads. Biceps brachii bellies in front,
+triceps mass at the back of the upper arm, elbow crease with olecranon
+point. Forearm extensor mass on the back of the forearm tapering to a
+bony wrist, flexor mass bulging below the elbow. Quadriceps: rectus
+femoris centre ridge, vastus lateralis sweep down the outer thigh,
+vastus medialis teardrop above the inner knee. Hamstrings at the back
+of the thigh. Twin calf heads (medial and lateral gastrocnemius)
+pinching into a narrow Achilles tendon. Flat arches implied inside
+sneakers.
+
+HANDS — FULLY ARTICULATED, EVERY JOINT PRESENT:
+Realistic hands, five digits each: metacarpal knuckles in a gentle
+arc, proximal, middle and distal phalanges per finger (three joints
+per finger, two for the thumb), tapered fingertips with nail beds,
+thenar eminence (thumb mound) and hypothenar pad, finger webbing at
+the bases, wrist creases, back-of-hand veins and tendons hinted,
+fingers relaxed with a natural slight curl, thumb opposing at 45
+degrees from the palm. No mitten hands, no fused fingers, no missing
+joints, no stick fingers.
+
+FEET & SHOES:
+White minimalist low-top sneakers, smooth toe box, thin dark rubber
+sole with a crisp cupsole edge, padded collar wrapping the ankle,
+subtle stitching lines, slight toe spring lift at the front.
+
+HEAD & FACE — DETAILED ANATOMY:
+Short dark hair, textured crop, clean straight hairline, short faded
+sides above the ears. Cranium with brow ridge and glabella between
+the brows. Deep-set eyes in real sockets: eyeball, coloured iris,
+black pupil, upper eyelid crease, lower lid line, visible eyelashes
+edge. Strong nose: straight bridge, defined tip, nostril wings (alae)
+flaring from the bridge, two dark nostril openings under the tip.
+Nasolabial folds curving from nose wings to mouth corners. Philtrum
+groove under the nose. Lips with upper/lower vermilion volume, mouth
+line, chin crease below the lower lip, rounded chin, defined jawline
+angles at the mandible corners. Ears with helix rim, antihelix inner
+fold and earlobes. Neck with Adam's apple suggestion and jaw-to-neck
+shadow. Subtle skin pores only at extreme close-up; base mesh stays
+clean clay-smooth.
+
+SKIN & MATERIALS:
+Natural light skin tone, matte clay-sculpt finish for the base mesh
+(soft 0.55 grey studio clay reads like a sculptor's maquette), smooth
+even shading, no faceting, no low-poly artifacts, subdivided surface
+level 2, clean topology flow following muscle direction, edge loops
+around eyes, mouth, fingers and joints. Photoreal update pass: skin
+subsurface scattering, fine pore normal detail, slight roughness
+variation across forehead/nose/chin, trimmed dark brown-black hair
+with individual strand clumping at the hairline.
+
+CLOTHING (from reference photo):
+Black short-sleeve graphic t-shirt, crew neck collar sitting at the
+base of the neck, sleeves ending mid-bicep with a clean hem edge,
+fabric draping over the pectorals and latissimus with soft folds at
+the hem. Centre-chest print: large deep-red rose with layered petals,
+dark centre swirl, grey-white wing shapes sweeping out to both sides,
+fine splatter print texture. Matte black athletic shorts ending above
+the knee, flat front panel, smooth drape over the quadriceps with a
+centre seam. White low-top sneakers with dark soles.
+
+RIG & ANIMATION:
+Studio-quality armature, 50+ bones: pelvis, spine, chest, neck, head,
+jaw, eye L/R, eyelid L/R, clavicle L/R, upper arm, forearm and hand
+per side, three bones per finger plus two thumb bones, thigh, shin,
+foot and toe per leg — orange joint spheres visible at every joint in
+Object Mode exactly like a professional rig overlay. Smooth painted
+weights, no candy-wrapper twisting at elbows/knees, no collapsing
+shoulders. Shape keys: Blink (eyelids), MouthOpen (jaw drop, lips
+part, teeth and tongue revealed), Breath (chest expansion). Idle
+animation loop: slow breathing with chest rise, periodic blinks,
+subtle jaw motion when speaking, relaxed finger micro-flex, gentle
+head sway. Mouth opens with dark oral cavity, upper teeth row, lower
+teeth row and tongue visible inside.
+
+RENDER / PRESENTATION:
+Full-body front view and three-quarter view, soft studio HDRI
+lighting, neutral light-grey background, character filling 80% of
+frame height, 900x1150 portrait crop, sharp focus, clay render with
+material view like a Blender Workbench sculpting screenshot.
+Extreme close-up pass on face and hands proving connected joints.
+
+QUALITY TAGS:
+ultra-detailed anatomy, seamless fused sculpt, continuous topology,
+professional character artist base mesh, game-ready AAA base body,
+award-winning character sculpt, hyper-detailed muscle groups,
+correct human proportions, connected limbs, no seams, no gaps.
+
+NEGATIVE PROMPT (bugs to forbid):
+detached arms, floating limbs, capsule doll, ball joints, mannequin
+parts, visible seams, gaps at shoulders/elbows/wrists/hips/knees/
+ankles/neck, intersecting separate-object look, mitten hands, fused
+fingers, missing finger joints, stick limbs, noodle arms, hoof feet,
+toe balls, googly eyes, sticker eyes, floating lips, sausage lips,
+beak nose, flat egg head, elongated head, claw hairline spike,
+sideburn curtains, skin poking through clothing, midriff gap,
+diaper flap, codpiece panel, flipper soles, low poly, faceted,
+flat shading, grey clay skin where fabric should be, T-pose starfish,
+stiff frozen pose, broken rig, candy-wrapper deformation.
+
+CONSTRUCTION NOTES (Blender, if building procedurally):
+One fused body mesh: torso, head, arms, hands and legs lofted as
+continuous tapered tube sections with elliptical cross-sections,
+joint blend volumes (spheres) welded at shoulders, armpits, elbows,
+wrists, hips, knees, ankles and neck so silhouettes flow without
+steps. Gaussian muscle bulges displaced radially along each limb
+(biceps front, triceps back, forearm flexors, quadriceps front,
+twin gastrocnemius heads). Clavicle and sternocleidomastoid tubes
+merged into the torso. Skinning by distance to bone segments,
+top-3 weights. Head 24 cm of 178 cm. Garment meshes offset 7-13 mm
+outside the body so nothing clips through. Export .blend + .glb.
+================================================================================

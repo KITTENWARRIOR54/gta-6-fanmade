@@ -1,0 +1,41 @@
+spawned port 9821
+  on foot: {"driving":false,"ride":false}
+  chosen: sedan 207 len 4.69 width 1.84
+
+== the driver door ==
+  reach 192.69,-0.02 {"front":-0.12,"side":-1.72,"panel":"door L","nearby":true}
+  press -> Open the driver door
+   {"lids":[1,0,0,0],"want":[1,0,0,0],"limit":[1.16,1.16,0.46,0.38],"prompt":"Close the driver door","nearby":true,"ride":null,"hood":{"rot":[0,0,0],"d":0.98},"boot":{"rot":[0,0,0],"d":1.68},"door":{"rot":[0,-1.16,0],"d":1.28}}
+  frame 190.09,-0.51
+   {"lids":[1,0,0,0],"want":[1,0,0,0],"limit":[1.16,1.16,0.46,0.38],"prompt":null,"nearby":false,"ride":null,"hood":{"rot":[0,0,0],"d":0.98},"boot":{"rot":[0,0,0],"d":1.68},"door":{"rot":[0,-1.16,0],"d":1.28}}
+  shot tools/shots/lid-door-wide.png
+
+== the bonnet ==
+  reach 194.57,-3.28 {"front":-3.4,"side":0.15,"panel":"bonnet","nearby":false}
+  press -> Lift the bonnet
+   {"lids":[1,0,1,0],"want":[1,0,1,0],"limit":[1.16,1.16,0.46,0.38],"prompt":"Close the bonnet","nearby":true,"ride":null,"hood":{"rot":[0.46,0,0],"d":0.98},"boot":{"rot":[0,0,0],"d":1.68},"door":{"rot":[0,-1.16,0],"d":1.28}}
+  frame 198.45,-5.11
+   {"lids":[1,0,1,0],"want":[1,0,1,0],"limit":[1.16,1.16,0.46,0.38],"prompt":null,"nearby":false,"ride":null,"hood":{"none":0},"boot":{"none":0},"door":{"none":0}}
+  shot tools/shots/lid-bonnet-wide.png
+
+== the boot ==
+  reach 194.54,3.51 {"front":3.4,"side":0.15,"panel":"boot","nearby":true}
+  press -> Open the boot
+   {"lids":[1,0,1,0.978],"want":[1,0,1,1],"limit":[1.16,1.16,0.46,0.38],"prompt":"Close the boot","nearby":true,"ride":null,"hood":{"rot":[0.46,0,0],"d":0.98},"boot":{"rot":[-0.372,0,0],"d":1.68},"door":{"rot":[0,-1.16,0],"d":1.28}}
+  frame 190.36,5.34
+   {"lids":[1,0,1,1],"want":[1,0,1,1],"limit":[1.16,1.16,0.46,0.38],"prompt":null,"nearby":false,"ride":null,"hood":{"rot":[0.46,0,0],"d":0.98},"boot":{"rot":[-0.38,0,0],"d":1.68},"door":{"rot":[0,-1.16,0],"d":1.28}}
+  shot tools/shots/lid-boot-wide.png
+  shot tools/shots/lid-all-panels.png
+
+== boarding through the ajar door ==
+   {"lids":[1,0,1,1],"want":[1,0,1,1],"limit":[1.16,1.16,0.46,0.38],"prompt":"Close the driver door","nearby":true,"ride":null,"hood":{"rot":[0.46,0,0],"d":0.98},"boot":{"rot":[-0.38,0,0],"d":1.68},"door":{"rot":[0,-1.16,0],"d":1.28}}
+  F -> frozen, duration 1.20 ajar 1.00 lid 1.00
+  pose 0.18 open 1.00 seat 0.00 lid 1.00 hinge -1.16
+  shot tools/shots/lid-board-018.png
+  pose 0.42 open 1.00 seat 0.00 lid 1.00 hinge -1.16
+Warning: Detected unsettled top-level await at file:///C:/Users/Administrator/Desktop/Breakwater-main/Breakwater-main/tools/shots/lids.mjs:191
+  await shot('lid-board-'+String(t).replace('.','')+'.png')
+  ^
+
+
+

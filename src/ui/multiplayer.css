@@ -1,0 +1,92 @@
+/* Online multiplayer page (pause menu) + in-game button/chat (src/ui/multiplayer.ts) */
+#netBtn{align-self:flex-start;display:flex;align-items:center;gap:.5em;pointer-events:auto;cursor:pointer;
+  font:700 .82em/1 "Archivo Variable",Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#fff3e2;
+  background:linear-gradient(180deg,rgba(34,17,54,.92),rgba(18,7,31,.92));border:1px solid rgba(255,233,200,.3);border-radius:3px;
+  padding:.62em 1em;box-shadow:0 .4em 1.2em #0009;backdrop-filter:blur(6px)}
+#netBtn:hover{border-color:#ff7a5c;color:#ffb9a8}
+#netBtn .dot{width:.62em;height:.62em;border-radius:50%;background:#8a94a3;flex:none}
+#netBtn.on .dot{background:#2fe6a8;box-shadow:0 0 .6em #2fe6a8}
+#netBtn.busy .dot{background:#ffb02e;box-shadow:0 0 .6em #ffb02e}
+
+/* --- pause-menu page card --- */
+#netCard{font-family:"Archivo Variable",Arial,sans-serif;color:#fff9ec;max-width:56em}
+#netCard header{display:flex;align-items:center;justify-content:space-between;gap:1em;margin-bottom:.35em}
+#netCard h1{margin:0;font:italic 900 1.7em/1 "Barlow Condensed","Arial Narrow",sans-serif;letter-spacing:.03em;text-transform:uppercase}
+#netCard h1 span{color:#ff8a7a}
+#netClose{cursor:pointer;background:#221136;border:1px solid rgba(255,233,200,.3);color:#fff3e2;border-radius:2px;width:2.1em;height:2.1em;font-size:1em;line-height:1}
+#netClose:hover{background:#ffffff26}
+#netStatus{font-size:.86em;line-height:1.45;color:#bfe9ff;min-height:1.3em;margin:.2em 0 .8em}
+.netYou{font-size:.82em;color:#9fb4cc;margin:.35em 0 0}
+#netCard label{display:block;font-size:.68em;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:#ff7a5c;margin:.85em 0 .35em}
+#netCard input[type=text],#netCard select{width:100%;box-sizing:border-box;background:#170b2b;border:1px solid rgba(255,233,200,.3);border-radius:2px;
+  color:#fff3e2;padding:.62em .8em;font:600 1em/1.2 "Archivo Variable",Arial,sans-serif;outline:none}
+#netCard input[type=text]:focus,#netCard select:focus{border-color:#57e6ff}
+#netCard input::placeholder{color:#7d8aa0}
+#netCard select{width:auto}
+.netRow{display:flex;gap:.5em;flex-wrap:wrap;margin-top:.7em;align-items:center}
+.netRow button,#netFriendRow button{cursor:pointer;font:800 .82em/1 "Archivo Variable",Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;
+  color:#22060f;background:linear-gradient(90deg,#ff7a5c,#ff5e8a);border:0;border-radius:2px;padding:.72em 1.05em}
+.netRow button.secondary,#netFriendRow button.secondary{background:#221136;color:#fff3e2;border:1px solid rgba(255,233,200,.3)}
+.netRow button:hover:not(:disabled),#netFriendRow button:hover:not(:disabled){filter:brightness(1.12)}
+.netRow button:disabled,#netFriendRow button:disabled{opacity:.38;cursor:default}
+.netRow button.mini,#netFriendRow button.mini{padding:.4em .7em;font-size:.72em}
+.netKindRow select{width:auto}
+#netInvite{font-size:.78em;color:#9fb4cc;word-break:break-all;margin-top:.45em;min-height:1em}
+#netPlayers,#netRooms,#netFriends{list-style:none;margin:.4em 0 0;padding:0;display:flex;flex-direction:column;gap:.3em;font-size:.92em}
+#netRooms li,#netFriends li,#netPlayers li{display:flex;align-items:center;gap:.55em;background:rgba(255,255,255,.04);border:1px solid rgba(255,233,200,.16);border-radius:2px;padding:.42em .7em}
+#netRooms button,#netFriends button,#netPlayers button{cursor:pointer;font:800 .78em/1 "Archivo Variable",Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;
+  color:#fff3e2;background:#221136;border:1px solid rgba(255,233,200,.3);border-radius:2px;padding:.5em .85em;flex:none}
+#netRooms button:hover:not(:disabled),#netFriends button:hover:not(:disabled),#netPlayers button:hover:not(:disabled){border-color:#ff7a5c;color:#ffb9a8}
+#netRooms button:disabled,#netFriends button:disabled,#netPlayers button:disabled{opacity:.38;cursor:default}
+#netRooms li{justify-content:space-between}
+#netPlayers .swatch{width:.8em;height:.8em;border-radius:50%;flex:none;box-shadow:0 0 0 2px #ffffff2b}
+#netPlayers .tag{margin-left:auto;font-size:.72em;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#ffd06b}
+#netPlayers .tag:empty{display:none}
+#netPlayers button{margin-left:auto}
+#netPlayers button + button{margin-left:.4em}
+#netFriends .fdot{width:.62em;height:.62em;border-radius:50%;flex:none;background:#8a94a3}
+#netFriends .fdot.inroom{background:#2fe6a8;box-shadow:0 0 .5em #2fe6a8}
+#netFriends .fdot.online{background:#37c8ff;box-shadow:0 0 .5em #37c8ff}
+#netFriends .fstate{margin-left:auto;font-size:.8em;color:#9fb4cc}
+#netFriends .fstate.inroom{color:#2fe6a8}
+#netFriends .fstate.online{color:#37c8ff}
+#netHintRow,.netHintRow{color:#9fb4cc}
+#netFriendRow{display:flex;gap:.5em;margin-top:.55em}
+#netFriendRow input{flex:1}
+#netLog{height:9.5em;overflow:auto;margin-top:.6em;background:#0d0518;border:1px solid rgba(255,233,200,.18);border-radius:2px;padding:.6em .75em;
+  display:flex;flex-direction:column;gap:.28em;font-size:.88em;line-height:1.4}
+#netLog .sys{color:#8fd8ff;font-style:italic}
+#netLog b{font-weight:800}
+#netChatRow{display:flex;gap:.5em;margin-top:.55em}
+#netChatRow input{flex:1}
+#netChatRow button{cursor:pointer;font:800 .82em/1 "Archivo Variable",Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;
+  color:#04222b;background:linear-gradient(90deg,#57e6ff,#37c8ff);border:0;border-radius:2px;padding:.72em 1.05em}
+#netChatRow button:disabled{opacity:.38;cursor:default}
+#netHint{font-size:.76em;line-height:1.5;color:#8fa3bd;margin:.9em 0 0}
+#netHint b{color:#cfe3ff}
+.mono{font-family:ui-monospace,Consolas,monospace}
+
+/* --- T quick-chat bar (in-game) --- */
+#netChatBar{position:absolute;left:var(--pad);bottom:calc(var(--pad) + clamp(190px,22vw,330px));z-index:8;
+  display:flex;align-items:center;gap:.55em;width:min(430px,82vw);pointer-events:auto;
+  background:rgba(8,14,28,.88);border:1px solid #37c8ff66;border-radius:.7em;padding:.5em .7em;
+  box-shadow:0 .8em 2em #000a;font-family:"Archivo Variable",Arial,sans-serif;backdrop-filter:blur(6px)}
+#netChatBar[hidden]{display:none}
+#netChatBar .netChatTag{font:800 .68em/1 "Barlow Condensed",Arial,sans-serif;letter-spacing:.2em;color:#37c8ff;flex:none}
+#netChatBar input{flex:1;min-width:0;background:#0a1424;border:1px solid #ffffff30;border-radius:.45em;color:#fff9ec;
+  padding:.5em .7em;font:600 .95em/1.2 "Archivo Variable",Arial,sans-serif;outline:none}
+#netChatBar input:focus{border-color:#37c8ff}
+#netChatBar .netChatHint{font-size:.68em;color:#8fa3bd;flex:none}
+#netChatBar button{flex:none;min-height:44px;padding:.45em .8em;border:1px solid #37c8ff66;border-radius:.45em;
+  background:#0a1424;color:#cfeaff;font:700 .82em/1.2 "Archivo Variable",Arial,sans-serif;cursor:pointer}
+#netChatBar button:hover{border-color:#37c8ff;color:#fff}
+@media (max-width:640px){#netChatBar .netChatHint{display:none}}
+
+/* --- chat toasts --- */
+#netToast{position:absolute;left:var(--pad);bottom:calc(var(--pad) + clamp(185px,21vw,310px));z-index:6;
+  display:flex;flex-direction:column;gap:.3em;max-width:min(24em,70vw);pointer-events:none;font-family:"Archivo Variable",Arial,sans-serif}
+#netToast div{background:rgba(8,14,28,.82);border:1px solid #ffffff24;border-radius:.55em;padding:.45em .8em;
+  font-size:.85em;line-height:1.4;color:#fff9ec;box-shadow:0 .5em 1.4em #0008;animation:netToastIn .25s ease both}
+#netToast div.out{opacity:0;transition:opacity .6s ease}
+@keyframes netToastIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (max-width:640px){#netToast{display:none}}
